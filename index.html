@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Analytics Tool | Chitkara University</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>">
+</head>
+<body>
+
+    <!-- App Header -->
+    <header class="app-header">
+        <div class="header-container">
+            <div class="brand-section">
+                <div class="brand-icon">🎓</div>
+                <div class="brand-info">
+                    <h1>Student Performance Analytics Tool</h1>
+                    <div class="brand-meta">
+                        <span>Chitkara University</span>
+                        <span>•</span>
+                        <span class="badge-course">B.Tech CSE (AI & ML) — Sem 3</span>
+                        <span>•</span>
+                        <span style="color: #BAE6FD;">Java Academic Project</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div id="connectionStatus" class="status-indicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Checking Server...</span>
+                </div>
+
+                <button id="themeToggleBtn" class="btn btn-secondary btn-sm" title="Toggle Dark/Light Mode">
+                    🌙 Theme
+                </button>
+
+                <button id="syncDiskBtn" class="btn btn-primary btn-sm" title="Sync with Java Backend Disk">
+                    🔄 Sync Data
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="nav-tabs-wrapper">
+        <nav class="nav-tabs">
+            <button class="nav-tab active" data-tab="tab-dashboard">
+                <span>📊</span> Dashboard
+            </button>
+            <button class="nav-tab" data-tab="tab-students">
+                <span>👥</span> Students Roster (<span id="tabStudentCount">0</span>)
+            </button>
+            <button class="nav-tab" data-tab="tab-add-student">
+                <span>➕</span> Add Student
+            </button>
+            <button class="nav-tab" data-tab="tab-rankings">
+                <span>🏆</span> Merit Rankings
+            </button>
+            <button class="nav-tab" data-tab="tab-subject-stats">
+                <span>📈</span> Subject Analytics
+            </button>
+            <button class="nav-tab" data-tab="tab-subject-setup">
+                <span>⚙️</span> Subject Setup
+            </button>
+            <button class="nav-tab" data-tab="tab-persistence">
+                <span>💾</span> File Persistence (students.txt)
+            </button>
+        </nav>
+    </div>
+
+    <!-- Main Container -->
+    <main class="app-container">
+
+        <!-- Top Stat Cards (Persistent Across Views) -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon primary">👥</div>
+                <div class="stat-content">
+                    <span class="stat-label">Total Enrollment</span>
+                    <span class="stat-value" id="statTotalStudents">0</span>
+                    <span class="stat-sub" id="statEnrollmentSub">Active records in roster</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon success">📊</div>
+                <div class="stat-content">
+                    <span class="stat-label">Class Average</span>
+                    <span class="stat-value" id="statClassAverage">0.00%</span>
+                    <span class="stat-sub" id="statAverageSub">Cumulative percentage</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon warning">🏆</div>
+                <div class="stat-content">
+                    <span class="stat-label">Class Topper</span>
+                    <span class="stat-value" id="statClassTopper" style="font-size: 20px;">-</span>
+                    <span class="stat-sub" id="statTopperSub">Highest score in class</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon info">✅</div>
+                <div class="stat-content">
+                    <span class="stat-label">Passing Rate</span>
+                    <span class="stat-value" id="statPassRate">0%</span>
+                    <span class="stat-sub" id="statPassFailCount">0 Passed • 0 Failed</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon danger">📚</div>
+                <div class="stat-content">
+                    <span class="stat-label">Subjects Evaluated</span>
+                    <span class="stat-value" id="statTotalSubjects">0</span>
+                    <span class="stat-sub">Dynamic curriculum</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <div id="tab-dashboard" class="tab-pane active">
+            <!-- Action Banner -->
+            <div class="action-banner">
+                <div class="banner-text">
+                    <h3>Academic Performance Intelligence Workstation</h3>
+                    <p>Calculates percentages, letter grades (A+ to F), Comparator merit rankings, and Java Stream API analytics.</p>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="switchTab('tab-add-student')">➕ Register Student</button>
+                    <button class="btn btn-secondary" onclick="switchTab('tab-rankings')">🏆 View Merit List</button>
+                    <button class="btn btn-secondary" onclick="exportStudentsFile()">📥 Export students.txt</button>
+                </div>
+            </div>
+
+            <!-- Visualization Charts Grid -->
+            <div class="charts-grid">
+                <!-- Grade Distribution Chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><span>📈</span> Grade Distribution Breakdown</div>
+                            <div class="card-subtitle">Frequency count across grades A+, A, B, C, D, and F</div>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="gradeChartContainer">
+                        <!-- Rendered dynamically by app.js -->
+                    </div>
+                </div>
+
+                <!-- Subject Average Comparison Chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div class="card-title"><span>📊</span> Subject-Wise Mean Performance</div>
+                            <div class="card-subtitle">Class average score out of 100 for each evaluated subject</div>
+                        </div>
+                    </div>
+                    <div class="chart-container" id="subjectChartContainer">
+                        <!-- Rendered dynamically by app.js -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Students Preview -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>⚡</span> Top Academic Performers (Quick Preview)</div>
+                        <div class="card-subtitle">Students achieving distinction and first-class standing</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="switchTab('tab-students')">View All Students →</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Roll Number</th>
+                                <th>Student Name</th>
+                                <th>Total Marks</th>
+                                <th>Percentage</th>
+                                <th>Grade</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardToppersBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: STUDENTS ROSTER ==================== -->
+        <div id="tab-students" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>👥</span> Student Academic Roster</div>
+                        <div class="card-subtitle">Search, inspect individual reports, and filter by letter grade</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm" onclick="switchTab('tab-add-student')">➕ Add New Student</button>
+                </div>
+
+                <!-- Filters & Search -->
+                <div class="filter-bar">
+                    <div class="search-input-group">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="studentSearchInput" placeholder="Search by Student Name or Roll Number...">
+                    </div>
+
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <label for="gradeFilterSelect" style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">Grade:</label>
+                        <select id="gradeFilterSelect" class="form-control" style="width: 130px; padding: 7px 10px;">
+                            <option value="ALL">All Grades</option>
+                            <option value="A+">A+ (90-100%)</option>
+                            <option value="A">A (80-89%)</option>
+                            <option value="B">B (70-79%)</option>
+                            <option value="C">C (60-69%)</option>
+                            <option value="D">D (50-59%)</option>
+                            <option value="F">F (&lt;50%)</option>
+                        </select>
+
+                        <button id="resetFiltersBtn" class="btn btn-secondary btn-sm">Reset</button>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Student Name</th>
+                                <th>Total Marks</th>
+                                <th>Percentage</th>
+                                <th>Grade</th>
+                                <th>Strongest Subject</th>
+                                <th>Weakest Subject</th>
+                                <th style="text-align: right;">Report & Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: ADD STUDENT ==================== -->
+        <div id="tab-add-student" class="tab-pane">
+            <div class="card" style="max-width: 850px; margin: 0 auto;">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>➕</span> Register Student & Record Marks</div>
+                        <div class="card-subtitle">Validates Roll Number deduplication and 0–100 score limits (Custom Exception equivalent)</div>
+                    </div>
+                </div>
+
+                <form id="addStudentForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="inputRoll">Student Roll Number *</label>
+                            <input type="number" id="inputRoll" class="form-control" placeholder="e.g., 111 or 2510992000" required>
+                            <span class="form-help">Must be a unique integer.</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="inputName">Student Full Name *</label>
+                            <input type="text" id="inputName" class="form-control" placeholder="e.g., Ananya Verma" required>
+                            <span class="form-help">Enter alphabetic student name.</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 15px;">
+                        <label class="form-label">Subject Marks Entry (Range: 0 – 100) *</label>
+                        <p class="form-help">Enforces strict boundary checking. Scores &lt; 0 or &gt; 100 will be flagged immediately.</p>
+                        <div class="marks-input-grid" id="marksInputContainer">
+                            <!-- Populated based on configured subjects -->
+                        </div>
+                    </div>
+
+                    <!-- Live Calculation Preview -->
+                    <div class="report-card-visual" style="margin-top: 25px;">
+                        <h4 style="font-size: 14px; margin-bottom: 10px; color: var(--accent);">Live Calculated Preview:</h4>
+                        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                            <div>Total Marks: <strong id="previewTotal">-</strong></div>
+                            <div>Calculated Percentage: <strong id="previewPercentage">-</strong></div>
+                            <div>Expected Grade: <span id="previewGrade" class="badge-grade grade-A">-</span></div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px;">
+                        <button type="reset" class="btn btn-secondary">Clear Form</button>
+                        <button type="submit" class="btn btn-primary">Save & Register Student</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 4: MERIT RANKINGS ==================== -->
+        <div id="tab-rankings" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>🏆</span> Academic Merit Rankings (Java Comparator)</div>
+                        <div class="card-subtitle">Sorted primarily by percentage (descending) with alphabetical tie-breaking on name</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print Merit List</button>
+                </div>
+
+                <!-- Top 3 Podium Cards -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 25px;" id="podiumContainer">
+                    <!-- Populated dynamically -->
+                </div>
+
+                <!-- Full Rank Table -->
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 80px;">Rank</th>
+                                <th>Roll No</th>
+                                <th>Student Name</th>
+                                <th>Total Score</th>
+                                <th>Percentage</th>
+                                <th>Grade</th>
+                                <th>Best Performing Subject</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rankingsTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 5: SUBJECT STATISTICS ==================== -->
+        <div id="tab-subject-stats" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>📈</span> Subject-Wise Deep Analytics</div>
+                        <div class="card-subtitle">Java Stream API aggregations: Mean Marks, Highest Scorer, Lowest Scorer, and Distribution</div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;" id="subjectStatsContainer">
+                    <!-- Cards populated dynamically by app.js -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 6: SUBJECT SETUP ==================== -->
+        <div id="tab-subject-setup" class="tab-pane">
+            <div class="card" style="max-width: 800px; margin: 0 auto;">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>⚙️</span> Dynamic Subject Configuration</div>
+                        <div class="card-subtitle">Configure the semester curriculum and course subjects dynamically</div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 25px;">
+                    <h4 style="font-size: 14px; margin-bottom: 10px;">Currently Configured Subjects (<span id="configSubjectCount">0</span>):</h4>
+                    <div id="currentSubjectsList" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <!-- Subject pills -->
+                    </div>
+                </div>
+
+                <form id="addSubjectForm" style="border-top: 1px solid var(--border); padding-top: 20px;">
+                    <h4 style="font-size: 15px; margin-bottom: 12px;">Add New Subject</h4>
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <input type="text" id="newSubjectName" class="form-control" style="flex: 1; min-width: 240px;" placeholder="e.g., Computer Networks or AI Ethics" required>
+                        <button type="submit" class="btn btn-primary">Add Subject</button>
+                    </div>
+                    <p class="form-help" style="margin-top: 6px;">Note: Adding subjects after student registration automatically initializes past marks to 0 until updated.</p>
+                </form>
+
+                <div style="border-top: 1px solid var(--border); padding-top: 20px; margin-top: 25px;">
+                    <h4 style="font-size: 15px; color: var(--danger); margin-bottom: 8px;">Reconfigure Entire Curriculum</h4>
+                    <p class="form-help" style="margin-bottom: 14px;">Setting up a completely new subject list resets current student marks to match the new structure.</p>
+                    <button class="btn btn-secondary btn-sm" onclick="promptResetCurriculum()" style="color: var(--danger); border-color: var(--danger);">
+                        ⚠️ Reset & Set New Subjects
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 7: FILE PERSISTENCE & DATA ==================== -->
+        <div id="tab-persistence" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title"><span>💾</span> Data Persistence & Java Synchronization Engine</div>
+                        <div class="card-subtitle">Live inspection of <code>students.txt</code> and dual-layer byte backup (<code>students_backup.txt</code>)</div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary btn-sm" onclick="exportStudentsFile()">📥 Download students.txt</button>
+                        <button class="btn btn-secondary btn-sm" onclick="exportBackupFile()">📥 Download students_backup.txt</button>
+                        <button class="btn btn-success btn-sm" onclick="syncWithDisk()">🔄 Sync with Disk</button>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;" class="persistence-grid">
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 8px;">Raw File Content (<code>students.txt</code>):</h4>
+                        <textarea id="rawFileTextarea" class="form-control" style="font-family: Consolas, monospace; font-size: 12px; height: 260px; line-height: 1.5;" readonly></textarea>
+                        <p class="form-help" style="margin-top: 6px;">Follows the exact pipe-delimited format specified in <code>StudentPerformanceAnalytics.java</code>.</p>
+                    </div>
+
+                    <div>
+                        <h4 style="font-size: 14px; margin-bottom: 8px;">Import or Restore File:</h4>
+                        <div style="border: 2px dashed var(--border); border-radius: var(--radius-md); padding: 25px; text-align: center; background: var(--bg-card-subtle);">
+                            <div style="font-size: 32px; margin-bottom: 10px;">📂</div>
+                            <p style="font-weight: 600; font-size: 14px; margin-bottom: 6px;">Select or Drop a <code>students.txt</code> File</p>
+                            <p class="form-help" style="margin-bottom: 16px;">Loads external student records directly into the analytical engine.</p>
+                            <input type="file" id="fileUploadInput" accept=".txt" style="display: none;">
+                            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('fileUploadInput').click()">Choose File</button>
+                        </div>
+
+                        <div style="margin-top: 20px;">
+                            <h4 style="font-size: 14px; margin-bottom: 8px;">Sample Dataset Generator:</h4>
+                            <p class="form-help" style="margin-bottom: 10px;">Load pre-configured 3rd Semester AI & ML class records (10 students across 5 subjects).</p>
+                            <button class="btn btn-secondary btn-sm" onclick="loadSampleDataset()">⚡ Load Sample AI/ML Batch Data</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Explanation Box for Viva / Evaluator -->
+                <div style="background: var(--bg-card-subtle); border-left: 4px solid var(--accent); padding: 18px 22px; border-radius: 0 var(--radius-md) var(--radius-md) 0;">
+                    <h4 style="color: var(--primary); font-size: 15px; margin-bottom: 6px;">💡 How this Web UI Integrates with your Java Code (For Viva Demonstration):</h4>
+                    <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                        <strong>1. Shared Data Persistence Architecture:</strong> Both the Java console application (<code>StudentPerformanceAnalytics.java</code>) and this Web Dashboard communicate through <code>students.txt</code> and <code>students_backup.txt</code> as the Single Source of Truth.<br>
+                        <strong>2. Zero Code Mutation:</strong> Not a single line of <code>StudentPerformanceAnalytics.java</code> has been altered, preserving 100% of your Core Java OOP logic.<br>
+                        <strong>3. Built-in Java WebBridge Server:</strong> A lightweight HTTP server (<code>WebBridge.java</code>) running on port 8080 uses standard JDK <code>com.sun.net.httpserver</code> to expose REST endpoints (<code>GET /api/data</code>, <code>POST /api/save</code>) with zero external frameworks.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Student Report Card Modal Dialog -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>🎓 Student Performance Report</h3>
+                <button class="modal-close" onclick="closeReportModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="reportBody">
+                <!-- Injected dynamically -->
+            </div>
+            <div style="background: var(--bg-card-subtle); padding: 14px 24px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-secondary btn-sm" onclick="closeReportModal()">Close</button>
+                <button class="btn btn-primary btn-sm" onclick="printReportCard()">🖨️ Print Grade Card</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

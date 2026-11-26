@@ -39,15 +39,84 @@ Developed as a Semester 3 Core Java and Object-Oriented Programming (OOP) projec
 
 ```text
 java_project_sem3/
-├── StudentPerformanceAnalytics.java            # Main application source code
-├── README.md                                   # Project documentation
-├── .gitignore                                  # Git ignore configuration
-├── run.bat                                     # Windows one-click build and run script
-├── run.sh                                      # Linux / macOS shell execution script
-├── Student_Performance_Analytics_Presentation.pptx # 15-slide PowerPoint Presentation
-├── presentation.html                           # Interactive browser slide viewer & presentation mode
-└── generate_pptx.js                            # Presentation generator script (PptxGenJS)
+├── StudentPerformanceAnalytics.java            # Main console application source code (Untouched)
+├── WebBridge.java                              # Lightweight Java HTTP bridge server (JDK com.sun.net.httpserver)
+├── index.html                                  # Interactive modern Web Dashboard (HTML5)
+├── style.css                                   # Academic design system & dark/light theme (CSS3)
+├── app.js                                      # Client-side analytics & Java file sync engine (ES6)
+├── run_web.bat                                 # Windows 1-click Web Dashboard launcher
+├── run_web.sh                                  # Linux / macOS 1-click Web Dashboard launcher
+├── run.bat                                     # Windows 1-click console Java runner
+├── run.sh                                      # Linux / macOS console Java runner
+├── students.txt                                # Shared persistent data file (single source of truth)
+├── students_backup.txt                         # Byte-stream backup file
+├── README.md                                   # Comprehensive project documentation
+├── Student_Performance_Analytics_Report.docx   # Word university project report (with terminal photos)
+├── Student_Performance_Analytics_Report.html   # Web printable report viewer
+├── Student_Performance_Analytics_Presentation.pptx # 15-slide viva presentation
+├── presentation.html                           # Interactive browser slide viewer
+└── images/                                     # Terminal output screenshots and architecture diagrams
 ```
+
+---
+
+## 🌐 Interactive Web Dashboard
+
+In addition to the console interface, the project includes an interactive, responsive **Web Dashboard** designed specifically for 3rd semester CSE (AI & ML) evaluation.
+
+### Features of the Web Interface:
+- 📊 **Real-Time Analytics Dashboard**: Visual stat cards for Enrollment, Class Average %, Topper info, and Pass Rate.
+- 📈 **Dynamic SVG Charts**: Custom-drawn Grade Distribution frequency bars and Subject Mean comparison charts without external libraries.
+- 👥 **Student Directory**: Instant search by roll number or name, filter by letter grade (`A+` to `F`), and individual printable report cards.
+- ➕ **Defensive Student Registration**: Input sanity validation checking 0–100 limits and duplicate roll numbers with live calculated grade previews.
+- 🏆 **Merit Rankings Leaderboard**: Top 3 Podium (Gold, Silver, Bronze) and complete merit list ordered by percentage descending with alphabetical tie-breaking.
+- 📈 **Subject Analytics Cards**: Shows class average, highest score with topper name, and lowest score with lowest scorer for each subject.
+- ⚙️ **Dynamic Subject Setup**: Configure semester subjects at runtime.
+- 💾 **Two-Way Data Sync**: Live viewer and 1-click import/export of `students.txt` and `students_backup.txt`.
+- 🌓 **Dark & Light Mode**: Smooth theme toggling with academic color palette.
+
+---
+
+### How to Launch the Web Dashboard
+
+#### Method 1: Connected Live Mode (with Java WebBridge Server)
+Runs a zero-dependency Java HTTP Server that connects the browser directly with `students.txt` on disk:
+- **Windows**: Double-click `run_web.bat` (or run `run_web.bat` in terminal).
+- **Linux / macOS**: Run `./run_web.sh` in terminal.
+- Or manually:
+  ```bash
+  javac WebBridge.java
+  java WebBridge
+  ```
+  Then open **`http://localhost:8080`** in any web browser.
+
+#### Method 2: Standalone Web Mode (Direct Offline Double-Click)
+Simply double-click **`index.html`** in your file manager to open it in Chrome, Edge, or Firefox. It runs 100% offline using `localStorage` with full support for importing and exporting `students.txt`!
+
+---
+
+### 💡 How the Web UI Connects with the Java Code (Viva Explanation)
+
+> **Core Principle:** `StudentPerformanceAnalytics.java` is kept **100% untouched and unmodified**.
+
+1. **Shared Data Contract (`students.txt`)**:
+   - Both the Java console application and the Web Dashboard share `students.txt` as the **Single Source of Truth**.
+   - `StudentPerformanceAnalytics.java` saves and loads records using a pipe-delimited format:
+     - `SUBJECTS|<Sub1>|<Sub2>|...`
+     - `STUDENT|<Roll>|<Name>|<Mark1>|<Mark2>|...`
+   - The Web UI (`app.js`) implements this identical serialization and parsing logic.
+2. **Lightweight Standard-Library Java Bridge (`WebBridge.java`)**:
+   - Built entirely using Java's built-in `com.sun.net.httpserver.HttpServer` (part of the standard JDK since Java 6).
+   - Requires **zero external frameworks** (no Spring Boot, no Node.js, no Maven/Gradle dependencies).
+   - Exposes RESTful endpoints:
+     - `GET /api/status`: Heartbeat checking Java server connectivity.
+     - `GET /api/data`: Reads `students.txt` from disk and serves JSON to the web frontend.
+     - `POST /api/save`: Receives browser updates and writes directly to `students.txt` and clones `students_backup.txt`.
+3. **Seamless Interoperability**:
+   - When records are added in the terminal app, refreshing the web page immediately updates all charts, rankings, and stats.
+   - When records are added via the Web UI, running the console Java app immediately loads the new student records via `loadData()`.
+
+---
 
 ---
 
