@@ -1,4 +1,5 @@
 import java.io.*;
+import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -7,6 +8,7 @@ public class StudentPerformanceAnalytics {
     private static final ArrayList<Student> students = new ArrayList<Student>();
     private static final ArrayList<String> subjects = new ArrayList<String>();
     private static final String DATA_FILE = "students.txt";
+    private static boolean dbAvailable = false;
 
     interface Reportable {
         void printReport();
@@ -31,7 +33,11 @@ public class StudentPerformanceAnalytics {
 
         int getRollNumber() { return rollNumber; }
         String getName() { return name; }
-        int getMarks(String subject) { return marks.get(subject); }
+        void setName(String name) { this.name = name; }
+        int getMarks(String subject) { return marks.getOrDefault(subject, 0); }
+        int getMarksOrDefault(String subject, int defaultValue) { return marks.getOrDefault(subject, defaultValue); }
+        HashMap<String, Integer> getMarksMap() { return marks; }
+        void setMarks(HashMap<String, Integer> marks) { this.marks = marks; }
 
         int getTotalMarks() {
             int total = 0;
@@ -102,6 +108,7 @@ public class StudentPerformanceAnalytics {
     }
 
     public static void main(String[] args) {
+        initializeStorage();
         loadData();
         boolean running = true;
 
@@ -114,32 +121,47 @@ public class StudentPerformanceAnalytics {
                 case 2: addStudent(); break;
                 case 3: viewAllStudents(); break;
                 case 4: searchStudentReport(); break;
-                case 5: showStudentRanking(); break;
-                case 6: showSubjectStatistics(); break;
-                case 7: showClassSummary(); break;
-                case 8: saveData(); createBackup(); break;
-                case 9:
+                case 5: updateStudentRecord(); break;
+                case 6: deleteStudentRecord(); break;
+                case 7: showStudentRanking(); break;
+                case 8: showSubjectStatistics(); break;
+                case 9: showClassSummary(); break;
+                case 10: saveData(); createBackup(); break;
+                case 11:
                     saveData();
                     System.out.println("Data saved. Thank you!");
                     running = false;
                     break;
                 default:
-                    System.out.println("Invalid choice. Please select 1 to 9.");
+                    System.out.println("Invalid choice. Please select 1 to 11.");
             }
+        }
+    }
+
+    private static void initializeStorage() {
+        try {
+            DatabaseManager.initializeDatabase();
+            dbAvailable = true;
+            System.out.println("[JDBC] Connected to SQLite relational database (students.db).");
+        } catch (SQLException e) {
+            dbAvailable = false;
+            System.out.println("[JDBC Warning] Database unavailable (" + e.getMessage() + "). Falling back to text file mode.");
         }
     }
 
     private static void showMenu() {
         System.out.println("\n======= STUDENT PERFORMANCE ANALYTICS TOOL =======");
-        System.out.println("1. Set up subjects");
-        System.out.println("2. Add student and marks");
-        System.out.println("3. View all students");
-        System.out.println("4. Search student report");
-        System.out.println("5. Rank students");
-        System.out.println("6. Subject-wise statistics");
-        System.out.println("7. Class performance summary");
-        System.out.println("8. Save data and create backup");
-        System.out.println("9. Save and exit");
+        System.out.println("1.  Set up subjects");
+        System.out.println("2.  Add student and marks        [JDBC Create]");
+        System.out.println("3.  View all students            [JDBC Read]");
+        System.out.println("4.  Search student report        [JDBC Read]");
+        System.out.println("5.  Update student marks/name    [JDBC Update]");
+        System.out.println("6.  Delete student record        [JDBC Delete]");
+        System.out.println("7.  Rank students");
+        System.out.println("8.  Subject-wise statistics");
+        System.out.println("9.  Class performance summary");
+        System.out.println("10. Save data and create backup");
+        System.out.println("11. Save and exit");
         System.out.println("==================================================");
     }
 
@@ -177,6 +199,14 @@ public class StudentPerformanceAnalytics {
             }
             subjects.add(subject);
         }
+        if (dbAvailable) {
+            try {
+                DatabaseManager.saveSubjects(subjects);
+                System.out.println("[JDBC] Subjects saved to relational database.");
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Could not save subjects: " + e.getMessage());
+            }
+        }
         saveData();
         System.out.println("Subjects saved successfully.");
     }
@@ -211,6 +241,14 @@ public class StudentPerformanceAnalytics {
             studentMarks.put(subject, readMarks(subject));
 
         Student student = new Student(roll, name, studentMarks);
+        if (dbAvailable) {
+            try {
+                DatabaseManager.insertStudent(roll, name, studentMarks);
+                System.out.println("[JDBC] Student record inserted into database.");
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Could not insert student: " + e.getMessage());
+            }
+        }
         students.add(student);
         System.out.println("Student record added successfully.");
         student.printReport();
@@ -256,9 +294,88 @@ public class StudentPerformanceAnalytics {
 
     private static void searchStudentReport() {
         int roll = readInt("Enter roll number to search: ");
-        Student student = findStudent(roll);
+        Student student = null;
+        if (dbAvailable) {
+            try {
+                student = DatabaseManager.findStudentByRoll(roll);
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Search failed: " + e.getMessage());
+            }
+        }
+        if (student == null) {
+            student = findStudent(roll);
+        }
         if (student == null) System.out.println("Student record not found.");
         else student.printReport();
+    }
+
+    private static void updateStudentRecord() {
+        if (students.isEmpty()) {
+            System.out.println("No student records available to update.");
+            return;
+        }
+
+        int roll = readInt("Enter roll number of student to update: ");
+        Student existing = findStudent(roll);
+        if (existing == null) {
+            System.out.println("Student record not found for roll number " + roll + ".");
+            return;
+        }
+
+        System.out.println("Updating record for: " + existing.getName() + " (Roll: " + roll + ")");
+        System.out.print("Enter new name (leave blank to keep '" + existing.getName() + "'): ");
+        String newName = input.nextLine().trim();
+        if (newName.isEmpty()) {
+            newName = existing.getName();
+        }
+
+        HashMap<String, Integer> updatedMarks = new HashMap<String, Integer>();
+        for (String subject : subjects) {
+            System.out.println("Current marks in " + subject + ": " + existing.getMarks(subject));
+            updatedMarks.put(subject, readMarks(subject));
+        }
+
+        if (dbAvailable) {
+            try {
+                DatabaseManager.updateStudent(roll, newName, updatedMarks);
+                System.out.println("[JDBC] Updated student record in database.");
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Could not update student: " + e.getMessage());
+            }
+        }
+
+        existing.setName(newName);
+        existing.setMarks(updatedMarks);
+        saveData();
+        System.out.println("Student record updated successfully.");
+        existing.printReport();
+    }
+
+    private static void deleteStudentRecord() {
+        if (students.isEmpty()) {
+            System.out.println("No student records available to delete.");
+            return;
+        }
+
+        int roll = readInt("Enter roll number of student to delete: ");
+        Student existing = findStudent(roll);
+        if (existing == null) {
+            System.out.println("Student record not found for roll number " + roll + ".");
+            return;
+        }
+
+        if (dbAvailable) {
+            try {
+                DatabaseManager.deleteStudent(roll);
+                System.out.println("[JDBC] Deleted student record from database.");
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Could not delete student: " + e.getMessage());
+            }
+        }
+
+        students.remove(existing);
+        saveData();
+        System.out.println("Student record deleted successfully: " + existing.getName() + " (Roll: " + roll + ")");
     }
 
     private static void showStudentRanking() {
@@ -358,6 +475,24 @@ public class StudentPerformanceAnalytics {
     }
 
     private static void loadData() {
+        if (dbAvailable) {
+            try {
+                ArrayList<String> dbSubjects = DatabaseManager.loadSubjects();
+                ArrayList<Student> dbStudents = DatabaseManager.loadAllStudents();
+
+                if (!dbSubjects.isEmpty() || !dbStudents.isEmpty()) {
+                    subjects.clear();
+                    subjects.addAll(dbSubjects);
+                    students.clear();
+                    students.addAll(dbStudents);
+                    System.out.println("[JDBC] Loaded " + students.size() + " student records from SQLite database.");
+                    return;
+                }
+            } catch (SQLException e) {
+                System.out.println("[JDBC Error] Could not load from database: " + e.getMessage());
+            }
+        }
+
         File file = new File(DATA_FILE);
         if (!file.exists()) return;
 
@@ -384,7 +519,17 @@ public class StudentPerformanceAnalytics {
                     System.out.println("Skipped one damaged student record.");
                 }
             }
-            System.out.println("Previous student records loaded.");
+            System.out.println("Previous student records loaded from " + DATA_FILE + ".");
+
+            // If database is empty but students.txt had records, sync them into SQLite DB
+            if (dbAvailable && (!subjects.isEmpty() || !students.isEmpty())) {
+                try {
+                    DatabaseManager.replaceAllData(subjects, students);
+                    System.out.println("[JDBC] Imported existing records from " + DATA_FILE + " into students.db.");
+                } catch (SQLException e) {
+                    System.out.println("[JDBC Warning] Could not import text records into DB: " + e.getMessage());
+                }
+            }
         } catch (IOException e) {
             System.out.println("Could not load data: " + e.getMessage());
         }

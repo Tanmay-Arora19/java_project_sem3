@@ -31,6 +31,7 @@ Developed as a Semester 3 Core Java and Object-Oriented Programming (OOP) projec
 | **Generics** | Generic utility method `<T> void displayList(List<T> list)` handles printing of arbitrary element collections. |
 | **Java Streams & Lambdas** | Stream pipelines (`filter`, `mapToDouble`, `Collectors.groupingBy`, `Collectors.counting`) generate summary analytics. |
 | **Concurrency / Multithreading** | Spawns separate `Thread` execution for non-blocking console notifications upon student creation. |
+| **JDBC & Relational Database** | `DatabaseManager.java` connects to SQLite (`students.db`) using `DriverManager`, `Connection`, `Statement`, `PreparedStatement` (parameter binding), and `ResultSet` cursor processing for full CRUD (Create, Read, Update, Delete). |
 | **File I/O (Persistence & Backup)** | Character streams (`PrintWriter`, `BufferedReader`) for formatted text data; Byte streams (`FileInputStream`, `FileOutputStream`) for backup cloning. |
 
 ---
@@ -39,16 +40,20 @@ Developed as a Semester 3 Core Java and Object-Oriented Programming (OOP) projec
 
 ```text
 java_project_sem3/
-├── StudentPerformanceAnalytics.java            # Main console application source code (Untouched)
+├── StudentPerformanceAnalytics.java            # Main console application with JDBC CRUD & Stream analytics
+├── DatabaseManager.java                        # JDBC DAO class (Connection, Statement, PreparedStatement, ResultSet)
 ├── WebBridge.java                              # Lightweight Java HTTP bridge server (JDK com.sun.net.httpserver)
+├── lib/
+│   └── sqlite-jdbc-3.46.1.3.jar                # SQLite JDBC Type-4 Driver (zero external DB server needed)
 ├── index.html                                  # Interactive modern Web Dashboard (HTML5)
 ├── style.css                                   # Academic design system & dark/light theme (CSS3)
-├── app.js                                      # Client-side analytics & Java file sync engine (ES6)
-├── run_web.bat                                 # Windows 1-click Web Dashboard launcher
-├── run_web.sh                                  # Linux / macOS 1-click Web Dashboard launcher
-├── run.bat                                     # Windows 1-click console Java runner
-├── run.sh                                      # Linux / macOS console Java runner
-├── students.txt                                # Shared persistent data file (single source of truth)
+├── app.js                                      # Client-side analytics & Java JDBC API integration (ES6)
+├── run_web.bat                                 # Windows 1-click Web Dashboard + JDBC launcher
+├── run_web.sh                                  # Linux / macOS 1-click Web Dashboard + JDBC launcher
+├── run.bat                                     # Windows 1-click console Java + JDBC runner
+├── run.sh                                      # Linux / macOS console Java + JDBC runner
+├── students.db                                 # SQLite relational database (auto-created at runtime)
+├── students.txt                                # Synchronized text backup file
 ├── students_backup.txt                         # Byte-stream backup file
 ├── README.md                                   # Comprehensive project documentation
 ├── Student_Performance_Analytics_Report.docx   # Word university project report (with terminal photos)
@@ -79,14 +84,14 @@ In addition to the console interface, the project includes an interactive, respo
 
 ### How to Launch the Web Dashboard
 
-#### Method 1: Connected Live Mode (with Java WebBridge Server)
-Runs a zero-dependency Java HTTP Server that connects the browser directly with `students.txt` on disk:
+#### Method 1: Connected Live Mode (with Java WebBridge + JDBC Server)
+Runs a Java HTTP Server that connects the browser directly with `students.db` (SQLite via JDBC) and `students.txt` on disk:
 - **Windows**: Double-click `run_web.bat` (or run `run_web.bat` in terminal).
 - **Linux / macOS**: Run `./run_web.sh` in terminal.
 - Or manually:
   ```bash
-  javac WebBridge.java
-  java WebBridge
+  javac -cp ".;lib/sqlite-jdbc-3.46.1.3.jar" DatabaseManager.java StudentPerformanceAnalytics.java WebBridge.java
+  java -cp ".;lib/sqlite-jdbc-3.46.1.3.jar" WebBridge
   ```
   Then open **`http://localhost:8080`** in any web browser.
 
@@ -95,26 +100,21 @@ Simply double-click **`index.html`** in your file manager to open it in Chrome, 
 
 ---
 
-### 💡 How the Web UI Connects with the Java Code (Viva Explanation)
+### 💡 How the Web UI & Java Code Connect with JDBC (Viva Explanation)
 
-> **Core Principle:** `StudentPerformanceAnalytics.java` is kept **100% untouched and unmodified**.
-
-1. **Shared Data Contract (`students.txt`)**:
-   - Both the Java console application and the Web Dashboard share `students.txt` as the **Single Source of Truth**.
-   - `StudentPerformanceAnalytics.java` saves and loads records using a pipe-delimited format:
-     - `SUBJECTS|<Sub1>|<Sub2>|...`
-     - `STUDENT|<Roll>|<Name>|<Mark1>|<Mark2>|...`
-   - The Web UI (`app.js`) implements this identical serialization and parsing logic.
+1. **Relational Database Design (`DatabaseManager.java`)**:
+   - Uses 3 normalized relational tables inside `students.db`:
+     - `subjects (subject_id PK, subject_name UNIQUE)`
+     - `students (roll_number PK, name)`
+     - `student_marks (roll_number FK, subject_id FK, marks)` with `ON DELETE CASCADE`
+   - Connects using `Class.forName("org.sqlite.JDBC")` and `DriverManager.getConnection("jdbc:sqlite:students.db")`.
+   - Uses `Statement` for table creation/static queries and `PreparedStatement` (`?` parameter binding) for secure CRUD operations, closing resources cleanly with `try-with-resources`.
+   - Uses `ResultSet` cursor iteration (`rs.next()`) and typed getters (`rs.getInt`, `rs.getString`) to map database rows into Java `Student` objects.
 2. **Lightweight Standard-Library Java Bridge (`WebBridge.java`)**:
-   - Built entirely using Java's built-in `com.sun.net.httpserver.HttpServer` (part of the standard JDK since Java 6).
-   - Requires **zero external frameworks** (no Spring Boot, no Node.js, no Maven/Gradle dependencies).
-   - Exposes RESTful endpoints:
-     - `GET /api/status`: Heartbeat checking Java server connectivity.
-     - `GET /api/data`: Reads `students.txt` from disk and serves JSON to the web frontend.
-     - `POST /api/save`: Receives browser updates and writes directly to `students.txt` and clones `students_backup.txt`.
+   - Built using Java's built-in `com.sun.net.httpserver.HttpServer` with zero external web frameworks.
+   - Exposes REST endpoints (`GET /api/status`, `GET /api/data`, `POST /api/student/create`, `POST /api/student/update`, `POST /api/student/delete`, `POST /api/subject/add`, `POST /api/save`) that call `DatabaseManager` directly and keep `students.txt` & `students_backup.txt` synchronized.
 3. **Seamless Interoperability**:
-   - When records are added in the terminal app, refreshing the web page immediately updates all charts, rankings, and stats.
-   - When records are added via the Web UI, running the console Java app immediately loads the new student records via `loadData()`.
+   - Changes made in the Web UI are immediately saved into `students.db` via JDBC, so running the terminal Java application shows the exact same updated records.
 
 ---
 
@@ -153,33 +153,42 @@ java -version
 
 #### Option 2: Using the command line directly
 
-1. Compile the source file:
+1. Compile the source files:
    ```bash
-   javac StudentPerformanceAnalytics.java
+   javac -cp ".;lib/sqlite-jdbc-3.46.1.3.jar" DatabaseManager.java StudentPerformanceAnalytics.java WebBridge.java
    ```
 
-2. Run the application:
+2. Run the Console Application:
    ```bash
-   java StudentPerformanceAnalytics
+   java -cp ".;lib/sqlite-jdbc-3.46.1.3.jar" StudentPerformanceAnalytics
    ```
+   *(On macOS/Linux replace `;` with `:` in `-cp`)*
+
+3. Or run the Web Dashboard + JDBC Server:
+   ```bash
+   java -cp ".;lib/sqlite-jdbc-3.46.1.3.jar" WebBridge
+   ```
+   Then open **`http://localhost:8080`** in any web browser.
 
 ---
 
 ## Application Menu
 
-When started, the tool presents an interactive console menu:
+When started, the console tool presents an interactive menu:
 
 ```text
 ======= STUDENT PERFORMANCE ANALYTICS TOOL =======
-1. Set up subjects
-2. Add student and marks
-3. View all students
-4. Search student report
-5. Rank students
-6. Subject-wise statistics
-7. Class performance summary
-8. Save data and create backup
-9. Save and exit
+1.  Set up subjects
+2.  Add student and marks        [JDBC Create]
+3.  View all students            [JDBC Read]
+4.  Search student report        [JDBC Read]
+5.  Update student marks/name    [JDBC Update]
+6.  Delete student record        [JDBC Delete]
+7.  Rank students
+8.  Subject-wise statistics
+9.  Class performance summary
+10. Save data and create backup
+11. Save and exit
 ==================================================
 ```
 

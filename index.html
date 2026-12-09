@@ -65,7 +65,7 @@
                 <span>⚙️</span> Subject Setup
             </button>
             <button class="nav-tab" data-tab="tab-persistence">
-                <span>💾</span> File Persistence (students.txt)
+                <span>🗄️</span> Database (JDBC) & Files
             </button>
         </nav>
     </div>
@@ -434,19 +434,76 @@
                     </div>
                 </div>
 
+                <!-- JDBC Database Architecture & Schema Card -->
+                <div style="background: var(--bg-card-subtle); border: 1px solid var(--border); border-left: 4px solid var(--success); padding: 18px 22px; border-radius: var(--radius-md); margin-bottom: 18px;">
+                    <h4 style="color: var(--text-primary); font-size: 15px; margin-bottom: 10px;">🗄️ Relational Database Connection (JDBC — Course Handout Lect. 34–42)</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; font-size: 12.5px; margin-bottom: 12px;">
+                        <div style="background: var(--bg-card); padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                            <strong>JDBC Driver:</strong><br><code>org.sqlite.JDBC</code>
+                        </div>
+                        <div style="background: var(--bg-card); padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                            <strong>Connection URL:</strong><br><code>jdbc:sqlite:students.db</code>
+                        </div>
+                        <div style="background: var(--bg-card); padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                            <strong>JDBC DAO Class:</strong><br><code>DatabaseManager.java</code>
+                        </div>
+                        <div style="background: var(--bg-card); padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
+                            <strong>Status:</strong><br><span id="jdbcTabStatus" style="font-weight: 600; color: var(--accent);">Checking...</span>
+                        </div>
+                    </div>
+                    <p style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.6;">
+                        <strong>Normalized Relational Tables (Primary & Foreign Keys):</strong><br>
+                        • <code>subjects (<u>subject_id</u> PK, subject_name UNIQUE)</code><br>
+                        • <code>students (<u>roll_number</u> PK, name)</code><br>
+                        • <code>student_marks (<u>roll_number</u> FK, <u>subject_id</u> FK, marks)</code> — <em>ON DELETE CASCADE</em>
+                    </p>
+                </div>
+
                 <!-- Explanation Box for Viva / Evaluator -->
                 <div style="background: var(--bg-card-subtle); border-left: 4px solid var(--accent); padding: 18px 22px; border-radius: 0 var(--radius-md) var(--radius-md) 0;">
-                    <h4 style="color: var(--primary); font-size: 15px; margin-bottom: 6px;">💡 How this Web UI Integrates with your Java Code (For Viva Demonstration):</h4>
+                    <h4 style="color: var(--primary); font-size: 15px; margin-bottom: 6px;">💡 How the Web UI & Console App Share JDBC + File Persistence (For Viva):</h4>
                     <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
-                        <strong>1. Shared Data Persistence Architecture:</strong> Both the Java console application (<code>StudentPerformanceAnalytics.java</code>) and this Web Dashboard communicate through <code>students.txt</code> and <code>students_backup.txt</code> as the Single Source of Truth.<br>
-                        <strong>2. Zero Code Mutation:</strong> Not a single line of <code>StudentPerformanceAnalytics.java</code> has been altered, preserving 100% of your Core Java OOP logic.<br>
-                        <strong>3. Built-in Java WebBridge Server:</strong> A lightweight HTTP server (<code>WebBridge.java</code>) running on port 8080 uses standard JDK <code>com.sun.net.httpserver</code> to expose REST endpoints (<code>GET /api/data</code>, <code>POST /api/save</code>) with zero external frameworks.
+                        <strong>1. JDBC CRUD Operations:</strong> <code>DatabaseManager.java</code> uses <code>DriverManager</code>, <code>Connection</code>, <code>Statement</code>, <code>PreparedStatement</code> (? parameter binding), and <code>ResultSet</code> (cursor iteration, typed getters, and Java-object mapping) for Create, Read, Update, and Delete.<br>
+                        <strong>2. Shared Database + Text Backup:</strong> Both <code>StudentPerformanceAnalytics.java</code> and <code>WebBridge.java</code> read/write to <code>students.db</code> via JDBC and automatically keep <code>students.txt</code> &amp; <code>students_backup.txt</code> in sync.<br>
+                        <strong>3. Resource Safety & Secure SQL:</strong> Uses <code>try-with-resources</code> and parameterized queries to prevent SQL injection.
                     </p>
                 </div>
             </div>
         </div>
 
     </main>
+
+    <!-- Edit / Update Student Modal Dialog (JDBC UPDATE) -->
+    <div class="modal-overlay" id="editStudentModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>✏️ Update Student Record (JDBC Update)</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editStudentForm">
+                    <div class="form-grid" style="grid-template-columns: 1fr 2fr; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label" for="editRoll">Roll Number</label>
+                            <input type="number" id="editRoll" class="form-control" readonly style="opacity: 0.7; cursor: not-allowed;">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editName">Student Name *</label>
+                            <input type="text" id="editName" class="form-control" required>
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label class="form-label">Subject Marks (0–100) *</label>
+                        <div class="marks-input-grid" id="editMarksContainer"></div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeEditModal()">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm">💾 Save Changes (UPDATE)</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- Student Report Card Modal Dialog -->
     <div class="modal-overlay" id="reportModal">

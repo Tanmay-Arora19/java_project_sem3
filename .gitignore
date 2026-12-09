@@ -12,6 +12,7 @@
 
 # Package Files
 *.jar
+!lib/*.jar
 *.war
 *.nar
 *.ear
@@ -23,9 +24,10 @@
 hs_err_pid*
 replay_pid*
 
-# Application Runtime Data & Backups
+# Application Runtime Data, SQLite DB & Backups
 students.txt
 students_backup.txt
+students.db
 
 # IntelliJ IDEA
 .idea/

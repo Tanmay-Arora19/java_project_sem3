@@ -248,29 +248,49 @@ async function syncWithDisk() {
     }
 }
 
+let jdbcOnline = false;
+
+function getApiBase() {
+    return window.location.port !== "8080" ? "http://localhost:8080" : "";
+}
+
+function formatStudentPayload(roll, name, marksObj) {
+    let payload = `${roll}\n${name.replace(/[\r\n]/g, " ")}\n`;
+    for (let sub of subjects) {
+        payload += `${sub}=${marksObj[sub] !== undefined ? marksObj[sub] : 0}\n`;
+    }
+    return payload;
+}
+
 async function checkServerConnection() {
-    try {
-        const res = await fetch("/api/status", { cache: "no-store" });
-        if (res.ok) {
-            apiOnline = true;
-            updateStatusIndicator(true, "🟢 Connected to Java Server (Live Sync)");
-            return true;
-        }
-    } catch (e) {
-        // Fallback check on port 8080 if running from file://
+    const urls = ["/api/status", "http://localhost:8080/api/status"];
+    for (let url of urls) {
         try {
-            const res2 = await fetch("http://localhost:8080/api/status", { cache: "no-store" });
-            if (res2.ok) {
+            const res = await fetch(url, { cache: "no-store" });
+            if (res.ok) {
+                const info = await res.json();
                 apiOnline = true;
-                updateStatusIndicator(true, "🟢 Connected to Java Server (Live Sync)");
+                jdbcOnline = !!info.jdbcConnected;
+                const badgeText = jdbcOnline
+                    ? "🟢 Connected to Java JDBC (SQLite)"
+                    : "🟢 Connected to Java Server (File Mode)";
+                updateStatusIndicator(true, badgeText);
+                updateJdbcTabStatus(jdbcOnline ? "Connected (SQLite JDBC Active)" : "Server Online (File Fallback)");
                 return true;
             }
-        } catch (err) {}
+        } catch (e) {}
     }
 
     apiOnline = false;
-    updateStatusIndicator(false, "🔵 Standalone Web Mode (File / LocalStorage)");
+    jdbcOnline = false;
+    updateStatusIndicator(false, "🔵 Standalone Web Mode (LocalStorage)");
+    updateJdbcTabStatus("Offline (Run run_web.bat for Live JDBC)");
     return false;
+}
+
+function updateJdbcTabStatus(text) {
+    const el = document.getElementById("jdbcTabStatus");
+    if (el) el.textContent = text;
 }
 
 function updateStatusIndicator(isOnline, text) {
@@ -547,6 +567,7 @@ function renderStudentsTable() {
                 <td style="text-align: right;">
                     <div style="display: flex; gap: 6px; justify-content: flex-end;">
                         <button class="btn btn-secondary btn-sm" onclick="openReportModal(${s.roll})">📄 Report</button>
+                        <button class="btn btn-secondary btn-sm" onclick="openEditModal(${s.roll})" title="Update student record">✏️ Edit</button>
                         <button class="btn btn-secondary btn-sm" style="color: var(--danger);" onclick="deleteStudent(${s.roll})" title="Delete record">🗑️</button>
                     </div>
                 </td>
@@ -807,16 +828,56 @@ function printReportCard() {
     window.print();
 }
 
-function deleteStudent(roll) {
+async function deleteStudent(roll) {
     const student = students.find(s => s.roll === roll);
     if (!student) return;
 
     if (confirm(`Are you sure you want to remove ${student.name} (Roll: ${roll})?`)) {
+        if (apiOnline && jdbcOnline) {
+            try {
+                const res = await fetch(`${getApiBase()}/api/student/delete`, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain; charset=UTF-8" },
+                    body: String(roll)
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    showToast(err.error || "JDBC delete failed.", "error");
+                    return;
+                }
+            } catch (e) {
+                console.error("JDBC delete error:", e);
+            }
+        }
+
         students = students.filter(s => s.roll !== roll);
-        persistData();
+        saveToLocalStorage();
+        updateRawView();
         refreshUI();
-        showToast(`Removed record for ${student.name}.`, "info");
+        showToast(`[JDBC DELETE] Removed record for ${student.name}.`, "info");
     }
+}
+
+function openEditModal(roll) {
+    const student = students.find(s => s.roll === roll);
+    if (!student) return;
+
+    document.getElementById("editRoll").value = student.roll;
+    document.getElementById("editName").value = student.name;
+
+    const container = document.getElementById("editMarksContainer");
+    container.innerHTML = subjects.map(sub => `
+        <div class="mark-box">
+            <label for="edit_mark_${sub.replace(/\s+/g, '_')}">${sub} (0-100):</label>
+            <input type="number" id="edit_mark_${sub.replace(/\s+/g, '_')}" data-subject="${sub}" class="form-control edit-mark-input" min="0" max="100" value="${student.marks[sub] !== undefined ? student.marks[sub] : 0}" required>
+        </div>
+    `).join("");
+
+    document.getElementById("editStudentModal").classList.add("active");
+}
+
+function closeEditModal() {
+    document.getElementById("editStudentModal").classList.remove("active");
 }
 
 function promptResetCurriculum() {
@@ -931,8 +992,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 3. Sync Disk Button
     document.getElementById("syncDiskBtn").addEventListener("click", syncWithDisk);
 
-    // 4. Setup Add Student Form
-    document.getElementById("addStudentForm").addEventListener("submit", (e) => {
+    // 4. Setup Add Student Form (JDBC CREATE)
+    document.getElementById("addStudentForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const rollInput = document.getElementById("inputRoll");
         const nameInput = document.getElementById("inputName");
@@ -973,15 +1034,37 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
+        if (apiOnline && jdbcOnline) {
+            try {
+                const res = await fetch(`${getApiBase()}/api/student/create`, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain; charset=UTF-8" },
+                    body: formatStudentPayload(roll, name, marks)
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    showToast(err.error || "JDBC insert failed.", "error");
+                    return;
+                }
+            } catch (err) {
+                console.error("JDBC insert error:", err);
+            }
+        }
+
         // Add Student Object (Matches Java Student constructor)
         const newStudent = { roll, name, marks };
         students.push(newStudent);
 
-        persistData();
+        if (!(apiOnline && jdbcOnline)) {
+            persistData();
+        } else {
+            saveToLocalStorage();
+            updateRawView();
+        }
         refreshUI();
 
         // Notification Thread equivalent
-        showToast(`[Notice] Marks record added for ${name}.`, "success");
+        showToast(`[JDBC CREATE] Marks record added for ${name}.`, "success");
 
         // Reset Form
         e.target.reset();
@@ -991,8 +1074,73 @@ document.addEventListener("DOMContentLoaded", async () => {
         openReportModal(roll);
     });
 
+    // 4b. Setup Edit / Update Student Form (JDBC UPDATE)
+    document.getElementById("editStudentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const roll = parseInt(document.getElementById("editRoll").value, 10);
+        const name = document.getElementById("editName").value.trim();
+
+        if (!name) {
+            showToast("Student name cannot be empty.", "error");
+            return;
+        }
+
+        const updatedMarks = {};
+        let hasError = false;
+
+        document.querySelectorAll(".edit-mark-input").forEach(inp => {
+            const sub = inp.getAttribute("data-subject");
+            const val = parseInt(inp.value, 10);
+            if (isNaN(val) || val < 0 || val > 100) {
+                inp.classList.add("invalid");
+                hasError = true;
+            } else {
+                inp.classList.remove("invalid");
+                updatedMarks[sub] = val;
+            }
+        });
+
+        if (hasError) {
+            showToast("InvalidMarksException: All marks must be between 0 and 100.", "error");
+            return;
+        }
+
+        if (apiOnline && jdbcOnline) {
+            try {
+                const res = await fetch(`${getApiBase()}/api/student/update`, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain; charset=UTF-8" },
+                    body: formatStudentPayload(roll, name, updatedMarks)
+                });
+                if (!res.ok) {
+                    const err = await res.json();
+                    showToast(err.error || "JDBC update failed.", "error");
+                    return;
+                }
+            } catch (err) {
+                console.error("JDBC update error:", err);
+            }
+        }
+
+        const student = students.find(s => s.roll === roll);
+        if (student) {
+            student.name = name;
+            student.marks = updatedMarks;
+        }
+
+        if (!(apiOnline && jdbcOnline)) {
+            persistData();
+        } else {
+            saveToLocalStorage();
+            updateRawView();
+        }
+        refreshUI();
+        closeEditModal();
+        showToast(`[JDBC UPDATE] Record updated for ${name} (Roll: ${roll}).`, "success");
+    });
+
     // 5. Setup Add Subject Form
-    document.getElementById("addSubjectForm").addEventListener("submit", (e) => {
+    document.getElementById("addSubjectForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const subInput = document.getElementById("newSubjectName");
         const newSub = subInput.value.trim();
@@ -1004,15 +1152,32 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
+        if (apiOnline && jdbcOnline) {
+            try {
+                await fetch(`${getApiBase()}/api/subject/add`, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain; charset=UTF-8" },
+                    body: newSub
+                });
+            } catch (err) {
+                console.error("JDBC add subject error:", err);
+            }
+        }
+
         subjects.push(newSub);
         // Initialize 0 marks for existing students
         students.forEach(s => {
             if (s.marks[newSub] === undefined) s.marks[newSub] = 0;
         });
 
-        persistData();
+        if (!(apiOnline && jdbcOnline)) {
+            persistData();
+        } else {
+            saveToLocalStorage();
+            updateRawView();
+        }
         refreshUI();
-        showToast(`Added new subject: ${newSub}`, "success");
+        showToast(`[JDBC CREATE] Added new subject: ${newSub}`, "success");
         subInput.value = "";
     });
 

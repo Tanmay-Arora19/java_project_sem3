@@ -2,13 +2,13 @@
 set -e
 
 echo "============================================"
-echo "Compiling Student Performance Analytics..."
+echo "Compiling Student Performance Analytics + JDBC..."
 echo "============================================"
-javac StudentPerformanceAnalytics.java
+javac -cp ".:lib/sqlite-jdbc-3.46.1.3.jar" DatabaseManager.java StudentPerformanceAnalytics.java
 
 echo "Compilation successful."
 echo ""
 echo "============================================"
 echo "Running Student Performance Analytics Tool..."
 echo "============================================"
-java StudentPerformanceAnalytics
+java -cp ".:lib/sqlite-jdbc-3.46.1.3.jar" StudentPerformanceAnalytics
