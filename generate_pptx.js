@@ -1,1262 +1,634 @@
-const fs = require('fs');
-const path = require('path');
 const PptxGenJS = require(process.env.APPDATA + '/npm/node_modules/pptxgenjs');
 
 const pptx = new PptxGenJS();
 pptx.layout = 'LAYOUT_16x9'; // 10 x 5.625 inches
-pptx.author = 'Tanmay Arora, Vishal, Jaskaran Singh, Ansh Arora';
+pptx.author = 'Vishal, Jaskaran Singh, Ansh Arora, Tanmay Arora';
 pptx.company = 'Chitkara University';
 pptx.title = 'Student Performance Analytics Tool';
 
-// High-Impact Academic & Modern Palette
-const NAVY = '0A192F';         // Deep Midnight Navy
-const ROYAL = '134074';        // Slate / Royal Blue
-const ACCENT = '0077B6';       // Academic Accent Blue
-const SKY = '38BDF8';          // Electric Sky Blue Accent
-const LIGHT_BG = 'F8FAFC';     // Pristine Off-White Canvas
-const CARD_BG = 'FFFFFF';      // Pure White Card Fill
-const DARK_TEXT = '0F172A';    // Charcoal Black Heading
-const BODY_TEXT = '334155';    // Readable Slate
-const MUTED_TEXT = '64748B';   // Muted Subtitle
-const BORDER_COLOR = 'CBD5E1'; // Sleek Card Border
-const GREEN = '166534';        // Emerald Success
+// Clean Academic Palette (Navy, Royal Blue, White, Sky Accent)
+const NAVY = '0B2545';
+const ROYAL = '134074';
+const ACCENT = '0284C7';
+const SKY = '38BDF8';
+const LIGHT_BG = 'F8FAFC';
+const CARD_BG = 'FFFFFF';
+const DARK_TEXT = '0F172A';
+const BODY_TEXT = '334155';
+const MUTED_TEXT = '64748B';
+const BORDER = 'CBD5E1';
+const GREEN = '15803D';
 const GREEN_BG = 'DCFCE7';
-const RED = '991B1B';          // Crimson Alert
+const RED = 'B91C1C';
 const RED_BG = 'FEE2E2';
+const AMBER = 'B45309';
+const AMBER_BG = 'FEF3C7';
 const WHITE = 'FFFFFF';
 
-// Helper function to create sleek header & footer
-function addHeader(slide, titleText, subtitleText, slideNumber) {
-    // Top banner
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 0, w: 10, h: 0.82,
-        fill: { color: NAVY }
+function addHeader(slide, title, subtitle, slideNum, totalSlides = 12) {
+    slide.background = { color: LIGHT_BG };
+
+    // Top Header Bar
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.85, fill: { color: NAVY } });
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.85, w: 10, h: 0.04, fill: { color: SKY } });
+
+    slide.addText(title, {
+        x: 0.55, y: 0.1, w: 8.0, h: 0.4,
+        fontSize: 20, fontFace: 'Segoe UI', bold: true, color: WHITE
     });
-    // Accent electric stripe
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0, y: 0.82, w: 10, h: 0.04,
-        fill: { color: SKY }
-    });
-    // Title
-    slide.addText(titleText, {
-        x: 0.6, y: 0.1, w: 7.8, h: 0.4,
-        fontSize: 18, fontFace: 'Arial', bold: true, color: WHITE
-    });
-    // Subtitle
-    if (subtitleText) {
-        slide.addText(subtitleText, {
-            x: 0.6, y: 0.48, w: 7.8, h: 0.25,
-            fontSize: 10.5, fontFace: 'Arial', color: '93C5FD'
+    if (subtitle) {
+        slide.addText(subtitle, {
+            x: 0.55, y: 0.48, w: 8.0, h: 0.28,
+            fontSize: 11, fontFace: 'Segoe UI', color: 'BAE6FD'
         });
     }
-    // Slide Number badge
+
+    // Slide Number Badge
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 8.8, y: 0.18, w: 0.65, h: 0.44,
-        fill: { color: ROYAL },
-        line: { color: SKY, width: 1 },
-        rectRadius: 0.06
+        x: 8.8, y: 0.2, w: 0.72, h: 0.44,
+        fill: { color: ROYAL }, line: { color: SKY, width: 1 }, rectRadius: 0.08
     });
-    slide.addText(slideNumber.toString(), {
-        x: 8.8, y: 0.18, w: 0.65, h: 0.44,
-        fontSize: 13, fontFace: 'Arial', bold: true, color: WHITE, align: 'center', valign: 'middle'
+    slide.addText(`${slideNum}/${totalSlides}`, {
+        x: 8.8, y: 0.2, w: 0.72, h: 0.44,
+        fontSize: 11.5, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
     });
 
     // Bottom Footer
     slide.addShape(pptx.ShapeType.rect, {
         x: 0, y: 5.33, w: 10, h: 0.295,
-        fill: { color: 'F1F5F9' },
-        line: { color: BORDER_COLOR, width: 0.5 }
+        fill: { color: 'F1F5F9' }, line: { color: BORDER, width: 0.5 }
     });
-    slide.addText('B.Tech CSE (AI & ML) | 3rd Semester | Chitkara University', {
-        x: 0.6, y: 5.37, w: 5.0, h: 0.22,
-        fontSize: 8.5, fontFace: 'Arial', color: MUTED_TEXT
+    slide.addText('B.Tech CSE (AI & ML) • 3rd Semester • Chitkara University', {
+        x: 0.55, y: 5.36, w: 5.5, h: 0.24,
+        fontSize: 9, fontFace: 'Segoe UI', color: MUTED_TEXT
     });
-    slide.addText('Student Performance Analytics Tool', {
-        x: 5.6, y: 5.37, w: 3.8, h: 0.22,
-        fontSize: 8.5, fontFace: 'Arial', color: ROYAL, align: 'right', bold: true
+    slide.addText('Student Performance Analytics Tool (Java + JDBC + Web UI)', {
+        x: 5.2, y: 5.36, w: 4.3, h: 0.24,
+        fontSize: 9, fontFace: 'Segoe UI', color: ROYAL, align: 'right', bold: true
+    });
+}
+
+function addCard(slide, x, y, w, h, title, items, accentColor = ACCENT) {
+    slide.addShape(pptx.ShapeType.roundRect, {
+        x, y, w, h, fill: { color: CARD_BG }, line: { color: BORDER, width: 1 }, rectRadius: 0.08
+    });
+    // Left or Top accent bar
+    slide.addShape(pptx.ShapeType.rect, { x, y, w, h: 0.07, fill: { color: accentColor } });
+
+    slide.addText(title, {
+        x: x + 0.2, y: y + 0.16, w: w - 0.4, h: 0.34,
+        fontSize: 13.5, fontFace: 'Segoe UI', bold: true, color: NAVY
+    });
+
+    const formatted = items.map(item => ({
+        text: item,
+        options: { bullet: true, fontSize: 11.5, fontFace: 'Segoe UI', color: BODY_TEXT, paraSpaceAfter: 6 }
+    }));
+
+    slide.addText(formatted, {
+        x: x + 0.2, y: y + 0.54, w: w - 0.4, h: h - 0.65, valign: 'top'
     });
 }
 
 // =============================================================
-// SLIDE 1: TITLE PAGE (Impressive Executive Cover)
+// SLIDE 1: TITLE SLIDE
 // =============================================================
 {
     const slide = pptx.addSlide();
     slide.background = { color: NAVY };
 
-    // Modern vertical accent stripes
-    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.22, h: 5.625, fill: { color: ACCENT } });
-    slide.addShape(pptx.ShapeType.rect, { x: 0.22, y: 0, w: 0.07, h: 5.625, fill: { color: SKY } });
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.24, h: 5.625, fill: { color: ACCENT } });
+    slide.addShape(pptx.ShapeType.rect, { x: 0.24, y: 0, w: 0.08, h: 5.625, fill: { color: SKY } });
 
-    // Top Category Badge
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.8, y: 0.45, w: 5.4, h: 0.38,
-        fill: { color: ROYAL }, line: { color: SKY, width: 1 }, rectRadius: 0.06
+        x: 0.8, y: 0.45, w: 5.5, h: 0.38,
+        fill: { color: ROYAL }, line: { color: SKY, width: 1 }, rectRadius: 0.08
     });
-    slide.addText('B.TECH CSE (AI & ML) • 3RD SEMESTER COLLEGE PROJECT', {
-        x: 0.8, y: 0.45, w: 5.4, h: 0.38,
-        fontSize: 9.5, fontFace: 'Arial', bold: true, color: 'BAE6FD', align: 'center', valign: 'middle'
+    slide.addText('B.TECH CSE (AI & ML) • 3RD SEMESTER PROJECT', {
+        x: 0.8, y: 0.45, w: 5.5, h: 0.38,
+        fontSize: 10.5, fontFace: 'Segoe UI', bold: true, color: 'BAE6FD', align: 'center', valign: 'middle'
     });
 
-    // Main Title
     slide.addText('STUDENT PERFORMANCE\nANALYTICS TOOL', {
-        x: 0.8, y: 0.98, w: 8.5, h: 1.25,
-        fontSize: 29, fontFace: 'Arial', bold: true, color: WHITE, lineSpacing: 36
+        x: 0.8, y: 1.0, w: 8.6, h: 1.3,
+        fontSize: 33, fontFace: 'Segoe UI', bold: true, color: WHITE, lineSpacing: 38
     });
 
-    // Subtitle
-    slide.addText('A Terminal-Based Academic Record & Performance Evaluation System in Java', {
-        x: 0.8, y: 2.34, w: 8.5, h: 0.35,
-        fontSize: 12.5, fontFace: 'Arial', color: '93C5FD'
+    slide.addText('Core Java + JDBC Relational Database + Interactive Web Dashboard', {
+        x: 0.8, y: 2.38, w: 8.6, h: 0.35,
+        fontSize: 13.5, fontFace: 'Segoe UI', color: SKY, bold: true
     });
 
-    // Accent line
-    slide.addShape(pptx.ShapeType.rect, { x: 0.8, y: 2.76, w: 8.4, h: 0.02, fill: { color: SKY } });
+    slide.addShape(pptx.ShapeType.rect, { x: 0.8, y: 2.82, w: 8.5, h: 0.025, fill: { color: SKY } });
 
-    // Left Card: Academic Details & Faculty Guide
+    // Left Card: Course & Faculty Guide
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.8, y: 2.96, w: 4.05, h: 2.25,
-        fill: { color: '0F172A' }, line: { color: '334155', width: 1 }, rectRadius: 0.08
+        x: 0.8, y: 3.05, w: 4.1, h: 2.15,
+        fill: { color: '0F172A' }, line: { color: '334155', width: 1 }, rectRadius: 0.1
     });
     slide.addText('ACADEMIC DETAILS', {
-        x: 1.0, y: 3.12, w: 3.65, h: 0.25,
-        fontSize: 11.5, fontFace: 'Arial', bold: true, color: SKY
+        x: 1.02, y: 3.2, w: 3.6, h: 0.28,
+        fontSize: 12, fontFace: 'Segoe UI', bold: true, color: SKY
     });
-    const acadLines = [
-        'Subject: Java Programming',
-        'Course: B.Tech CSE (AI & ML)',
-        'Institution: Chitkara University, Punjab',
-        '',
+    slide.addText([
+        'Subject: Programming in Java (25CSE0202)',
+        'Course: B.Tech CSE (AI & ML), Sem 3',
+        'College: Chitkara University, Punjab',
         'Faculty Guide: Rohit Sharma'
-    ];
-    slide.addText(acadLines.join('\n'), {
-        x: 1.0, y: 3.42, w: 3.65, h: 1.7,
-        fontSize: 11, fontFace: 'Arial', color: WHITE, lineSpacing: 20
+    ].join('\n'), {
+        x: 1.02, y: 3.55, w: 3.65, h: 1.5,
+        fontSize: 11.5, fontFace: 'Segoe UI', color: WHITE, lineSpacing: 22
     });
 
-    // Right Card: Project Team Members (Exact Order)
+    // Right Card: Team Members
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.15, y: 2.96, w: 4.05, h: 2.25,
-        fill: { color: '0F172A' }, line: { color: '334155', width: 1 }, rectRadius: 0.08
+        x: 5.2, y: 3.05, w: 4.1, h: 2.15,
+        fill: { color: '0F172A' }, line: { color: '334155', width: 1 }, rectRadius: 0.1
     });
-    slide.addText('PROJECT TEAM MEMBERS', {
-        x: 5.35, y: 3.12, w: 3.65, h: 0.25,
-        fontSize: 11.5, fontFace: 'Arial', bold: true, color: SKY
+    slide.addText('TEAM MEMBERS', {
+        x: 5.42, y: 3.2, w: 3.6, h: 0.28,
+        fontSize: 12, fontFace: 'Segoe UI', bold: true, color: SKY
     });
-    const teamMembers = [
-        '1. Vishal           (Roll No: 2510992990)',
-        '2. Jaskaran Singh   (Roll No: 2510993488)',
-        '3. Ansh Arora       (Roll No: 2510992560)',
-        '4. Tanmay Arora     (Roll No: 2510993577)'
-    ];
-    slide.addText(teamMembers.join('\n'), {
-        x: 5.35, y: 3.45, w: 3.65, h: 1.65,
-        fontSize: 11, fontFace: 'Arial', color: WHITE, lineSpacing: 22
+    slide.addText([
+        '1. Vishal                 (2510992990)',
+        '2. Jaskaran Singh   (2510993488)',
+        '3. Ansh Arora         (2510992560)',
+        '4. Tanmay Arora     (2510993577)'
+    ].join('\n'), {
+        x: 5.42, y: 3.55, w: 3.65, h: 1.5,
+        fontSize: 11.5, fontFace: 'Segoe UI', color: WHITE, lineSpacing: 22
     });
 }
 
 // =============================================================
-// SLIDE 2: INTRODUCTION (Modern 4-Pillar Architecture)
+// SLIDE 2: PROBLEM STATEMENT
 // =============================================================
 {
     const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Introduction', 'System Purpose & Core Pillars', 2);
+    addHeader(slide, 'Problem Statement', 'Challenges in Manual Academic Record Keeping', 2);
 
-    // Punchy Value Proposition Banner
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.0, w: 8.8, h: 0.6,
-        fill: { color: CARD_BG }, line: { color: 'BAE6FD', width: 1 }, rectRadius: 0.06
-    });
-    slide.addText('A terminal-based Core Java application that eliminates manual grading errors, calculates instant rankings, and analyzes class performance in real time.', {
-        x: 0.8, y: 1.05, w: 8.4, h: 0.5,
-        fontSize: 11.5, fontFace: 'Arial', color: DARK_TEXT, align: 'center', valign: 'middle'
-    });
-
-    // 4 Modern Pillar Cards
-    const pillars = [
-        {
-            title: '1. RECORD MANAGEMENT',
-            points: [
-                'Dynamic Subjects: Configure custom subject catalogs.',
-                'Student Profiling: Stores roll numbers and names safely.',
-                'Clean Collections: In-memory ArrayList & HashMap storage.'
-            ],
-            x: 0.6, y: 1.78
-        },
-        {
-            title: '2. AUTOMATIC EVALUATION',
-            points: [
-                'Instant Math: Computes total marks & exact percentages.',
-                'Grade Automation: Auto-assigns letter grades from A+ to F.',
-                'Score Extremes: Identifies highest & lowest scoring subjects.'
-            ],
-            x: 5.1, y: 1.78
-        },
-        {
-            title: '3. MERIT RANKING',
-            points: [
-                'Objective Ranking: Evaluates entire batch by percentage.',
-                'Java Comparator: Automated descending sort logic.',
-                'Fair Tie-Breaker: Sorts score ties alphabetically by name.'
-            ],
-            x: 0.6, y: 3.45
-        },
-        {
-            title: '4. ACADEMIC ANALYTICS',
-            points: [
-                'Subject Insights: Generates averages, toppers, and lowest marks.',
-                'Class Summary: Computes pass/fail counts & class topper.',
-                'Permanent Storage: Saves records with automated byte backup.'
-            ],
-            x: 5.1, y: 3.45
-        }
+    const problems = [
+        { title: 'Slow Calculations', desc: 'Manual percentage and total calculation wastes time.' },
+        { title: 'Human Mistakes', desc: 'Manual grading and ranking often cause calculation errors.' },
+        { title: 'Invalid Marks Entry', desc: 'No automatic check for marks below 0 or above 100.' },
+        { title: 'Hard Comparisons', desc: 'Difficult to find subject toppers and weak subjects manually.' },
+        { title: 'Risk of Data Loss', desc: 'Paper registers and loose files can be lost or damaged.' }
     ];
 
-    pillars.forEach(p => {
+    problems.forEach((p, idx) => {
+        const y = 1.08 + idx * 0.68;
         slide.addShape(pptx.ShapeType.roundRect, {
-            x: p.x, y: p.y, w: 4.3, h: 1.55,
-            fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+            x: 0.65, y, w: 8.7, h: 0.56,
+            fill: { color: CARD_BG }, line: { color: BORDER, width: 1 }, rectRadius: 0.07
+        });
+        slide.addShape(pptx.ShapeType.roundRect, {
+            x: 0.8, y: y + 0.1, w: 0.36, h: 0.36,
+            fill: { color: RED_BG }, line: { color: RED, width: 1 }, rectRadius: 0.06
+        });
+        slide.addText(`${idx + 1}`, {
+            x: 0.8, y: y + 0.1, w: 0.36, h: 0.36,
+            fontSize: 12, fontFace: 'Segoe UI', bold: true, color: RED, align: 'center', valign: 'middle'
+        });
+        slide.addText(`${p.title}:`, {
+            x: 1.32, y: y + 0.12, w: 2.2, h: 0.32,
+            fontSize: 12.5, fontFace: 'Segoe UI', bold: true, color: NAVY
+        });
+        slide.addText(p.desc, {
+            x: 3.45, y: y + 0.12, w: 5.7, h: 0.32,
+            fontSize: 12, fontFace: 'Segoe UI', color: BODY_TEXT
+        });
+    });
+
+    // Bottom Solution Box
+    slide.addShape(pptx.ShapeType.roundRect, {
+        x: 0.65, y: 4.58, w: 8.7, h: 0.58,
+        fill: { color: NAVY }, rectRadius: 0.08
+    });
+    slide.addText('OUR SOLUTION: Automated Java + JDBC System with Terminal App & Live Web Dashboard.', {
+        x: 0.85, y: 4.62, w: 8.3, h: 0.5,
+        fontSize: 12.5, fontFace: 'Segoe UI', bold: true, color: SKY, align: 'center', valign: 'middle'
+    });
+}
+
+// =============================================================
+// SLIDE 3: OBJECTIVES OF THE PROJECT
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'Project Objectives', 'What Our Application Achieves', 3);
+
+    const objectives = [
+        { num: '01', title: 'Dynamic Subject Setup', text: 'Configure custom subjects dynamically at runtime.' },
+        { num: '02', title: 'Input Validation', text: 'Prevent duplicate roll numbers & invalid marks (0–100).' },
+        { num: '03', title: 'Auto Grading & Percentage', text: 'Calculate totals, percentages, and grades (A+ to F).' },
+        { num: '04', title: 'Merit Ranking & Analytics', text: 'Rank students and compute class & subject statistics.' },
+        { num: '05', title: 'JDBC Database CRUD', text: 'Store, read, update, and delete records in SQLite DB.' },
+        { num: '06', title: 'Interactive Web UI', text: 'Visualize charts, search records, and print grade cards.' }
+    ];
+
+    objectives.forEach((obj, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = 0.65 + col * 4.55;
+        const y = 1.12 + row * 1.32;
+
+        slide.addShape(pptx.ShapeType.roundRect, {
+            x, y, w: 4.15, h: 1.12,
+            fill: { color: CARD_BG }, line: { color: BORDER, width: 1 }, rectRadius: 0.08
+        });
+        slide.addShape(pptx.ShapeType.roundRect, {
+            x: x + 0.16, y: y + 0.24, w: 0.58, h: 0.58,
+            fill: { color: ACCENT }, rectRadius: 0.08
+        });
+        slide.addText(obj.num, {
+            x: x + 0.16, y: y + 0.24, w: 0.58, h: 0.58,
+            fontSize: 15, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
+        });
+        slide.addText(obj.title, {
+            x: x + 0.88, y: y + 0.18, w: 3.1, h: 0.3,
+            fontSize: 13.5, fontFace: 'Segoe UI', bold: true, color: NAVY
+        });
+        slide.addText(obj.text, {
+            x: x + 0.88, y: y + 0.5, w: 3.1, h: 0.5,
+            fontSize: 11.5, fontFace: 'Segoe UI', color: BODY_TEXT
+        });
+    });
+}
+
+// =============================================================
+// SLIDE 4: PROJECT ARCHITECTURE & DATA FLOW
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'System Architecture', 'How Frontend, Core Java, JDBC & Files Connect', 4);
+
+    const layers = [
+        { x: 0.45, title: 'Web UI (Frontend)', sub: 'index.html, style.css, app.js', desc: 'Charts, Forms, Search & Print Modal', color: ACCENT },
+        { x: 2.35, title: 'HTTP WebBridge', sub: 'WebBridge.java (Port 8080)', desc: 'REST Endpoints (/api/data, /api/student/*)', color: ROYAL },
+        { x: 4.25, title: 'Core Java Engine', sub: 'StudentPerformanceAnalytics.java', desc: 'OOP, Validation, Comparator, Streams', color: NAVY },
+        { x: 6.15, title: 'JDBC DAO Layer', sub: 'DatabaseManager.java', desc: 'Connection, PreparedStatement, ResultSet', color: GREEN },
+        { x: 8.05, title: 'Storage Layer', sub: 'students.db + students.txt', desc: 'SQLite Tables & Byte Backup', color: '475569' }
+    ];
+
+    layers.forEach((l, i) => {
+        slide.addShape(pptx.ShapeType.roundRect, {
+            x: l.x, y: 1.25, w: 1.65, h: 2.55,
+            fill: { color: CARD_BG }, line: { color: l.color, width: 1.5 }, rectRadius: 0.1
         });
         slide.addShape(pptx.ShapeType.rect, {
-            x: p.x, y: p.y, w: 4.3, h: 0.34,
-            fill: { color: ROYAL }
+            x: l.x, y: 1.25, w: 1.65, h: 0.5, fill: { color: l.color }
         });
-        slide.addText(p.title, {
-            x: p.x + 0.15, y: p.y + 0.05, w: 4.0, h: 0.24,
-            fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
+        slide.addText(l.title, {
+            x: l.x + 0.05, y: 1.27, w: 1.55, h: 0.46,
+            fontSize: 11, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
         });
-        slide.addText(p.points.map(pt => '• ' + pt).join('\n'), {
-            x: p.x + 0.15, y: p.y + 0.4, w: 4.0, h: 1.05,
-            fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 18
+        slide.addText(l.sub, {
+            x: l.x + 0.08, y: 1.88, w: 1.49, h: 0.55,
+            fontSize: 10, fontFace: 'Consolas', bold: true, color: NAVY, align: 'center', valign: 'middle'
         });
-    });
-}
-
-// =============================================================
-// SLIDE 3: PROBLEM STATEMENT (Visual Side-by-Side Comparison)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Problem Statement', 'Manual Grading Bottlenecks vs. Automated Java Solution', 3);
-
-    // Left Column: Manual Challenges (Red Accent)
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: 'FCA5A5', width: 1.5 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: RED }
-    });
-    slide.addText('MANUAL EVALUATION ISSUES', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const issues = [
-        'Time-Consuming: Hours spent calculating marks and percentages by hand for large classes.',
-        'Prone to Errors: Manual calculation mistakes cause ranking errors and student disputes.',
-        'Difficult Comparison: Comparing multi-subject scores on paper is confusing and slow.',
-        'Data Loss Risk: Physical paper registers can easily get damaged, lost, or misplaced.',
-        'Tedious Reporting: Generating batch averages, pass rates, and toppers takes extra manual work.'
-    ];
-
-    slide.addText(issues.map(i => '❌  ' + i).join('\n\n'), {
-        x: 0.8, y: 1.6, w: 3.9, h: 3.3,
-        fontSize: 10, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 16
-    });
-
-    // Right Column: Our Java Solution (Green Accent)
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: '86EFAC', width: 1.5 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: GREEN }
-    });
-    slide.addText('OUR AUTOMATED JAVA SOLUTION', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const solutions = [
-        'Instant Automation: Real-time calculation of total marks, percentages, and letter grades.',
-        '100% Accurate Ranking: Java Comparator guarantees fair, automated student sorting.',
-        'Actionable Insights: Displays subject averages, top scorers, and lowest marks in seconds.',
-        'Permanent Security: Files saved in students.txt with automated byte-stream backups.',
-        'Effortless Navigation: Interactive numbered menu guides teachers step-by-step smoothly.'
-    ];
-
-    slide.addText(solutions.map(s => '✔  ' + s).join('\n\n'), {
-        x: 5.3, y: 1.6, w: 3.9, h: 3.3,
-        fontSize: 10, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 16
-    });
-}
-
-// =============================================================
-// SLIDE 4: OBJECTIVES OF THE PROJECT (Modern 6-Card Grid)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Project Objectives', 'Core System Capabilities & Deliverables', 4);
-
-    const goals = [
-        { num: '01', title: 'Dynamic Subject Setup', desc: 'Configure custom subject lists and accept marks dynamically for any class.' },
-        { num: '02', title: 'Automated Percentage', desc: 'Compute exact percentages instantly with standard mathematical precision.' },
-        { num: '03', title: 'Standard Letter Grading', desc: 'Automatically assign academic grades from A+ to F using threshold logic.' },
-        { num: '04', title: 'Merit-Based Ranking', desc: 'Rank students objectively by percentage using Java Comparator sorting.' },
-        { num: '05', title: 'Class & Subject Analytics', desc: 'Generate class averages, toppers, pass/fail rates, and subject breakdowns.' },
-        { num: '06', title: 'File Persistence & Backup', desc: 'Save records permanently in text files with byte-stream disaster recovery.' }
-    ];
-
-    goals.forEach((g, idx) => {
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const x = col === 0 ? 0.6 : 5.1;
-        const y = 1.05 + row * 1.35;
-
-        slide.addShape(pptx.ShapeType.roundRect, {
-            x: x, y: y, w: 4.3, h: 1.2,
-            fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+        slide.addShape(pptx.ShapeType.rect, { x: l.x + 0.2, y: 2.5, w: 1.25, h: 0.02, fill: { color: BORDER } });
+        slide.addText(l.desc, {
+            x: l.x + 0.08, y: 2.65, w: 1.49, h: 1.0,
+            fontSize: 10, fontFace: 'Segoe UI', color: BODY_TEXT, align: 'center', valign: 'top'
         });
 
-        // Left accent stripe
-        slide.addShape(pptx.ShapeType.rect, {
-            x: x, y: y, w: 0.12, h: 1.2,
-            fill: { color: ROYAL }
-        });
-
-        // Number Pill
-        slide.addShape(pptx.ShapeType.roundRect, {
-            x: x + 0.25, y: y + 0.18, w: 0.5, h: 0.45,
-            fill: { color: 'F0F7FF' }, line: { color: 'BAE6FD', width: 1 }, rectRadius: 0.04
-        });
-        slide.addText(g.num, {
-            x: x + 0.25, y: y + 0.18, w: 0.5, h: 0.45,
-            fontSize: 12, fontFace: 'Arial', bold: true, color: ACCENT, align: 'center', valign: 'middle'
-        });
-
-        // Title & Description
-        slide.addText(g.title, {
-            x: x + 0.85, y: y + 0.15, w: 3.3, h: 0.28,
-            fontSize: 11, fontFace: 'Arial', bold: true, color: NAVY
-        });
-        slide.addText(g.desc, {
-            x: x + 0.85, y: y + 0.46, w: 3.3, h: 0.65,
-            fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
-        });
-    });
-}
-
-// =============================================================
-// SLIDE 5: TECHNOLOGIES AND JAVA CONCEPTS USED (Clean & Crisp)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Technologies & Java Concepts Used', 'Development Stack and OOP Implementation', 5);
-
-    // Left Column: Tech Stack (Clean Card)
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 3.0, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 3.0, h: 0.4,
-        fill: { color: NAVY }
-    });
-    slide.addText('TECH SPECIFICATIONS', {
-        x: 0.75, y: 1.1, w: 2.7, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const stackItems = [
-        { label: 'Language', val: 'Java 8+ (Core Java)' },
-        { label: 'Paradigm', val: 'Object-Oriented (OOP)' },
-        { label: 'Interface', val: 'Console / Terminal CLI' },
-        { label: 'Storage', val: 'Character Stream (students.txt)' },
-        { label: 'Backup', val: 'Byte Stream (students_backup.txt)' },
-        { label: 'IDE Used', val: 'VS Code / IntelliJ IDEA' },
-        { label: 'Version Control', val: 'Git & GitHub' }
-    ];
-
-    let stkY = 1.55;
-    stackItems.forEach(item => {
-        slide.addText(item.label + ':', {
-            x: 0.75, y: stkY, w: 2.7, h: 0.2,
-            fontSize: 9.5, fontFace: 'Arial', bold: true, color: ACCENT
-        });
-        slide.addText(item.val, {
-            x: 0.75, y: stkY + 0.2, w: 2.7, h: 0.26,
-            fontSize: 9.5, fontFace: 'Arial', color: DARK_TEXT
-        });
-        stkY += 0.52;
-    });
-
-    // Right Column: Concepts Table
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 3.8, y: 1.02, w: 5.6, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 3.8, y: 1.02, w: 5.6, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('JAVA CONCEPT', { x: 3.95, y: 1.1, w: 2.1, h: 0.25, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
-    slide.addText('HOW IT IS USED IN CODE', { x: 6.1, y: 1.1, w: 3.2, h: 0.25, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
-
-    const concepts = [
-        { c: 'Classes & Objects', u: 'To model real-world student entities and marks.' },
-        { c: 'Encapsulation', u: 'To protect student state using private variables & getters.' },
-        { c: 'ArrayList & HashMap', u: 'Dynamic lists for students; Key-value marks mapping.' },
-        { c: 'Reportable (Interface)', u: 'Defines a uniform contract for printing student reports.' },
-        { c: 'InvalidMarksException', u: 'Custom exception validating marks strictly between 0–100.' },
-        { c: 'Comparator', u: 'Ranks students by percentage with alphabetical tie-breaking.' },
-        { c: 'Stream API', u: 'Calculates class average, pass/fail counts, and topper.' },
-        { c: 'Generics', u: 'Reusable displayList() method for printing lists of any type.' },
-        { c: 'Multithreading', u: 'Background notice thread when new records are saved.' },
-        { c: 'File I/O Streams', u: 'Character streams for text data; Byte streams for backup.' }
-    ];
-
-    let rowY = 1.48;
-    concepts.forEach((row, i) => {
-        const bg = (i % 2 === 0) ? 'FFFFFF' : 'F8FAFC';
-        slide.addShape(pptx.ShapeType.rect, {
-            x: 3.85, y: rowY, w: 5.5, h: 0.35,
-            fill: { color: bg }
-        });
-        slide.addText(row.c, {
-            x: 3.95, y: rowY + 0.05, w: 2.1, h: 0.25,
-            fontSize: 9, fontFace: 'Arial', bold: true, color: NAVY
-        });
-        slide.addText(row.u, {
-            x: 6.1, y: rowY + 0.05, w: 3.2, h: 0.25,
-            fontSize: 9, fontFace: 'Arial', color: BODY_TEXT
-        });
-        rowY += 0.36;
-    });
-}
-
-// =============================================================
-// SLIDE 6: PROJECT ARCHITECTURE (Clean Modern Flowchart)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Project Architecture', 'System Workflow from User Input to File Persistence', 6);
-
-    const steps = [
-        { label: 'TEACHER USER\nTerminal Interaction', color: NAVY },
-        { label: 'MAIN MENU\nSwitch-Case Routing', color: ROYAL },
-        { label: 'INPUT VALIDATION\nDuplicate & 0-100 Check', color: ACCENT },
-        { label: 'STUDENT MODEL\nEncapsulated Object', color: ROYAL },
-        { label: 'CALCULATION ENGINE\nTotals, % & Grades', color: NAVY },
-        { label: 'RANKING & ANALYTICS\nComparator & Streams', color: ROYAL },
-        { label: 'REPORT GENERATOR\nReportable Interface', color: ACCENT },
-        { label: 'FILE & BACKUP I/O\nstudents.txt & Backup', color: NAVY }
-    ];
-
-    // Arrange in 2 rows of 4 boxes with connecting arrows
-    steps.forEach((st, idx) => {
-        const isRow1 = idx < 4;
-        const col = isRow1 ? idx : (7 - idx);
-        const x = 0.6 + col * 2.25;
-        const y = isRow1 ? 1.15 : 2.75;
-
-        slide.addShape(pptx.ShapeType.roundRect, {
-            x: x, y: y, w: 2.05, h: 1.0,
-            fill: { color: st.color },
-            line: { color: SKY, width: 1 },
-            rectRadius: 0.08
-        });
-        slide.addText(st.label, {
-            x: x + 0.08, y: y + 0.14, w: 1.89, h: 0.72,
-            fontSize: 9.5, fontFace: 'Arial', bold: true, color: WHITE, align: 'center', valign: 'middle'
-        });
-
-        // Connector Arrows
-        if (idx < 3) {
-            slide.addText('➔', { x: x + 2.05, y: y + 0.3, w: 0.25, h: 0.35, fontSize: 14, color: ACCENT, align: 'center' });
-        } else if (idx === 3) {
-            slide.addText('⬇', { x: x + 0.85, y: y + 1.05, w: 0.35, h: 0.45, fontSize: 16, color: ACCENT, align: 'center' });
-        } else if (idx >= 4 && idx < 7) {
-            slide.addText('➔', { x: x - 0.25, y: y + 0.3, w: 0.25, h: 0.35, fontSize: 14, color: ACCENT, align: 'center' });
+        if (i < layers.length - 1) {
+            slide.addText('➔', {
+                x: l.x + 1.65, y: 2.25, w: 0.25, h: 0.4,
+                fontSize: 16, fontFace: 'Segoe UI', bold: true, color: ACCENT, align: 'center'
+            });
         }
     });
 
-    // Bottom Architecture Summary
+    // Bottom Key Idea Box
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 4.1, w: 8.8, h: 1.05,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+        x: 0.45, y: 4.15, w: 9.25, h: 0.9,
+        fill: { color: 'EFF6FF' }, line: { color: ACCENT, width: 1 }, rectRadius: 0.08
     });
-    slide.addText('Key Architectural Takeaway:', {
-        x: 0.8, y: 4.22, w: 8.4, h: 0.22,
-        fontSize: 10, fontFace: 'Arial', bold: true, color: NAVY
+    slide.addText('Key Architecture Highlight:', {
+        x: 0.65, y: 4.24, w: 8.8, h: 0.28,
+        fontSize: 12, fontFace: 'Segoe UI', bold: true, color: NAVY
     });
-    slide.addText('Modular separation of concerns: The Main Menu dispatches commands, the Student class encapsulates data safely, the Analytics engine calculates results, and File I/O ensures persistent storage with automated backup.', {
-        x: 0.8, y: 4.46, w: 8.4, h: 0.58,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
+    slide.addText('Both the Console App and Web UI share the same DatabaseManager (JDBC) and students.txt backup — changes in one appear in the other immediately.', {
+        x: 0.65, y: 4.54, w: 8.8, h: 0.42,
+        fontSize: 11.5, fontFace: 'Segoe UI', color: BODY_TEXT
     });
 }
 
 // =============================================================
-// SLIDE 7: STUDENT REGISTRATION AND DATA MANAGEMENT
+// SLIDE 5: CORE FUNCTIONS — OOP, VALIDATION & GRADING
 // =============================================================
 {
     const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Student Registration & Data Management', 'Data Collection, Integrity Checks, and In-Memory Storage', 7);
+    addHeader(slide, 'Core Functions: OOP & Auto Grading', 'Key Java Concepts & Where They Are Used', 5);
 
-    const cards = [
+    addCard(slide, 0.55, 1.1, 4.3, 1.9, 'OOP & Encapsulation (Student Class)', [
+        'Private variables: rollNumber, name, marks',
+        'Getters & setters protect student data',
+        'Interface Reportable enforces printReport()'
+    ], NAVY);
+
+    addCard(slide, 5.15, 1.1, 4.3, 1.9, 'Validation & Custom Exception', [
+        'InvalidMarksException checks marks (0–100)',
+        'Prevents duplicate roll numbers on registration',
+        'try-catch safely asks for re-entry on bad input'
+    ], RED);
+
+    addCard(slide, 0.55, 3.2, 4.3, 1.9, 'Collections Framework', [
+        'ArrayList<Student>: stores all student records',
+        'HashMap<String, Integer>: stores Subject -> Marks',
+        'ArrayList<String>: stores dynamic subject list'
+    ], ACCENT);
+
+    addCard(slide, 5.15, 3.2, 4.3, 1.9, 'Percentage & Grading Logic', [
+        'Formula: (Total Marks / Max Marks) x 100',
+        'Scale: 90+=A+ | 80+=A | 70+=B | 60+=C | 50+=D | <50=F',
+        'Finds Highest & Lowest subject for each student'
+    ], GREEN);
+}
+
+// =============================================================
+// SLIDE 6: CORE FUNCTIONS — RANKING, STREAMS & FILE I/O
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'Core Functions: Analytics, Threads & Files', 'Advanced Core Java Features & Where Used', 6);
+
+    addCard(slide, 0.55, 1.1, 4.3, 1.9, 'Merit Ranking (Comparator & Lambda)', [
+        'Uses Comparator.comparingDouble(Student::getPercentage)',
+        'Sorted descending (highest percentage = Rank 1)',
+        'Tie-breaker: .thenComparing(Student::getName)'
+    ], AMBER);
+
+    addCard(slide, 5.15, 1.1, 4.3, 1.9, 'Class Analytics (Stream API)', [
+        'Class Average: .mapToDouble().average()',
+        'Pass Count: .filter(grade != "F").count()',
+        'Grade Counts: Collectors.groupingBy() + TreeMap'
+    ], ACCENT);
+
+    addCard(slide, 0.55, 3.2, 4.3, 1.9, 'Generics & Multithreading', [
+        'Generics: <T> void displayList(List<T>) prints lists',
+        'Thread: prints "[Notice] Marks added" in background',
+        'Keeps main menu fast without blocking user input'
+    ], ROYAL);
+
+    addCard(slide, 5.15, 3.2, 4.3, 1.9, 'Dual-Layer File I/O Backup', [
+        'Character Streams: PrintWriter & BufferedReader (students.txt)',
+        'Byte Streams: FileInputStream & FileOutputStream',
+        'Creates exact copy in students_backup.txt'
+    ], GREEN);
+}
+
+// =============================================================
+// SLIDE 7: JDBC FEATURE — ARCHITECTURE & RELATIONAL SCHEMA
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'JDBC Feature: Connection & Database Schema', 'Course Handout Lectures 34–36 (DatabaseManager.java)', 7);
+
+    // Top Connection Flow Bar
+    slide.addShape(pptx.ShapeType.roundRect, {
+        x: 0.55, y: 1.05, w: 8.9, h: 1.1,
+        fill: { color: NAVY }, rectRadius: 0.08
+    });
+    slide.addText('JDBC CONNECTION PIPELINE', {
+        x: 0.75, y: 1.12, w: 8.5, h: 0.26,
+        fontSize: 11, fontFace: 'Segoe UI', bold: true, color: SKY
+    });
+    slide.addText('Class.forName("org.sqlite.JDBC")   ➔   DriverManager.getConnection("jdbc:sqlite:students.db")   ➔   Connection', {
+        x: 0.75, y: 1.48, w: 8.5, h: 0.45,
+        fontSize: 12.5, fontFace: 'Consolas', bold: true, color: WHITE, align: 'center', valign: 'middle'
+    });
+
+    // 3 Relational Tables Cards
+    const tables = [
         {
-            title: '1. DATA INPUTS',
-            color: NAVY,
-            points: [
-                'Roll Number: Unique numerical identifier.',
-                'Student Name: Validated non-empty string.',
-                'Subject Catalog: Configured dynamically once.',
-                'Marks: Numerical score per subject (0–100).'
-            ],
-            x: 0.6
+            x: 0.55, name: 'Table 1: subjects', color: ACCENT,
+            cols: ['subject_id  (PK, Auto)', 'subject_name  (TEXT, UNIQUE)'],
+            note: 'Stores configured subjects dynamically.'
         },
         {
-            title: '2. VALIDATION RULES',
-            color: GREEN,
-            points: [
-                'Duplicate Check: Scans & rejects existing roll numbers.',
-                'Custom Exception: InvalidMarksException (0–100 range).',
-                'Safe Re-prompt: Re-prompts cleanly without crashing.',
-                'Setup Gate: Enforces subject setup before student entry.'
-            ],
-            x: 3.6
+            x: 3.65, name: 'Table 2: students', color: ROYAL,
+            cols: ['roll_number  (PK, INT)', 'name  (TEXT, NOT NULL)'],
+            note: 'Stores unique student identity.'
         },
         {
-            title: '3. JAVA COLLECTIONS',
-            color: ROYAL,
-            points: [
-                'ArrayList<Student>: Stores student objects dynamically.',
-                'HashMap<String, Integer>: Maps subject names to marks.',
-                'ArrayList<String>: Maintains active subject list.',
-                'Fast Access: Instant lookups and fast iteration.'
-            ],
-            x: 6.6
+            x: 6.75, name: 'Table 3: student_marks', color: GREEN,
+            cols: ['roll_number  (FK -> students)', 'subject_id   (FK -> subjects)', 'marks  (INT 0–100)'],
+            note: 'Links students & subjects (ON DELETE CASCADE).'
         }
     ];
 
-    cards.forEach(c => {
+    tables.forEach(t => {
         slide.addShape(pptx.ShapeType.roundRect, {
-            x: c.x, y: 1.05, w: 2.8, h: 2.9,
-            fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+            x: t.x, y: 2.38, w: 2.7, h: 2.65,
+            fill: { color: CARD_BG }, line: { color: t.color, width: 1.5 }, rectRadius: 0.08
         });
-        slide.addShape(pptx.ShapeType.rect, {
-            x: c.x, y: 1.05, w: 2.8, h: 0.38,
-            fill: { color: c.color }
+        slide.addShape(pptx.ShapeType.rect, { x: t.x, y: 2.38, w: 2.7, h: 0.44, fill: { color: t.color } });
+        slide.addText(t.name, {
+            x: t.x + 0.1, y: 2.4, w: 2.5, h: 0.4,
+            fontSize: 12, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
+        });
+
+        const colFormatted = t.cols.map(c => ({
+            text: c,
+            options: { bullet: true, fontSize: 10.5, fontFace: 'Consolas', color: DARK_TEXT, paraSpaceAfter: 6 }
+        }));
+        slide.addText(colFormatted, { x: t.x + 0.14, y: 2.95, w: 2.42, h: 1.3 });
+
+        slide.addText(t.note, {
+            x: t.x + 0.14, y: 4.35, w: 2.42, h: 0.55,
+            fontSize: 10, fontFace: 'Segoe UI', italic: true, color: MUTED_TEXT
+        });
+    });
+}
+
+// =============================================================
+// SLIDE 8: JDBC FEATURE — CRUD, PREPAREDSTATEMENT & RESULTSET
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'JDBC Feature: CRUD & ResultSet Mapping', 'Course Handout Lectures 37–42 (DatabaseManager.java)', 8);
+
+    const cruds = [
+        { x: 0.55, tag: 'C - CREATE', title: 'Insert Records', sql: 'INSERT INTO students VALUES (?, ?)', desc: 'Used in addStudent() via PreparedStatement.executeUpdate().', color: GREEN },
+        { x: 2.85, tag: 'R - READ', title: 'Fetch & Map Objects', sql: 'SELECT ... + ResultSet', desc: 'while(rs.next()) + rs.getInt/String maps rows to Student objects.', color: ACCENT },
+        { x: 5.15, tag: 'U - UPDATE', title: 'Modify Marks/Name', sql: 'UPDATE students SET name = ?', desc: 'Updates student name & marks by roll_number.', color: AMBER },
+        { x: 7.45, tag: 'D - DELETE', title: 'Remove Student', sql: 'DELETE FROM students WHERE roll=?', desc: 'Deletes student & cascades marks automatically.', color: RED }
+    ];
+
+    cruds.forEach(c => {
+        slide.addShape(pptx.ShapeType.roundRect, {
+            x: c.x, y: 1.1, w: 2.05, h: 2.55,
+            fill: { color: CARD_BG }, line: { color: BORDER, width: 1 }, rectRadius: 0.08
+        });
+        slide.addShape(pptx.ShapeType.rect, { x: c.x, y: 1.1, w: 2.05, h: 0.42, fill: { color: c.color } });
+        slide.addText(c.tag, {
+            x: c.x, y: 1.1, w: 2.05, h: 0.42,
+            fontSize: 12, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
         });
         slide.addText(c.title, {
-            x: c.x + 0.1, y: 1.12, w: 2.6, h: 0.24,
-            fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE
+            x: c.x + 0.12, y: 1.62, w: 1.81, h: 0.3,
+            fontSize: 12.5, fontFace: 'Segoe UI', bold: true, color: NAVY
         });
-        slide.addText(c.points.map(p => '• ' + p).join('\n\n'), {
-            x: c.x + 0.12, y: 1.52, w: 2.56, h: 2.3,
-            fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 15
-        });
-    });
-
-    // Bottom Summary Card
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 4.15, w: 8.8, h: 1.0,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addText('Viva Takeaway:', {
-        x: 0.8, y: 4.25, w: 8.4, h: 0.22,
-        fontSize: 10, fontFace: 'Arial', bold: true, color: NAVY
-    });
-    slide.addText('"Data integrity is strictly enforced at entry time. Invalid marks trigger InvalidMarksException, duplicate rolls are rejected, and marks are linked via HashMaps for optimal organization."', {
-        x: 0.8, y: 4.48, w: 8.4, h: 0.55,
-        fontSize: 9.5, fontFace: 'Arial', color: DARK_TEXT, italic: true
-    });
-}
-
-// =============================================================
-// SLIDE 8: PERCENTAGE AND GRADE CALCULATION (Sleek Visuals)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Percentage & Grade Calculation', 'Formulas, Step-by-Step Example, and Grading Scale', 8);
-
-    // Left Column: Formula & Example
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('PERCENTAGE CALCULATION & EXAMPLE', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    // Formula Box
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.8, y: 1.55, w: 3.9, h: 0.75,
-        fill: { color: 'F0F7FF' }, line: { color: 'BAE6FD', width: 1 }, rectRadius: 0.06
-    });
-    slide.addText('CALCULATION FORMULA:', {
-        x: 0.9, y: 1.62, w: 3.7, h: 0.2,
-        fontSize: 9, fontFace: 'Arial', bold: true, color: ACCENT
-    });
-    slide.addText('Percentage = (Total Marks Obtained / Maximum Total Marks) × 100', {
-        x: 0.9, y: 1.88, w: 3.7, h: 0.35,
-        fontSize: 9.5, fontFace: 'Arial', bold: true, color: NAVY
-    });
-
-    // Practical Example
-    slide.addText('WORKED EXAMPLE (3 SUBJECTS):', {
-        x: 0.8, y: 2.42, w: 3.9, h: 0.22,
-        fontSize: 10, fontFace: 'Arial', bold: true, color: DARK_TEXT
-    });
-    const exampleLines = [
-        '• Java Programming   = 85 / 100',
-        '• Mathematics III    = 90 / 100',
-        '• Data Structures    = 75 / 100',
-        '--------------------------------------------',
-        'Total Marks Obtained  = 85 + 90 + 75 = 250',
-        'Maximum Total Marks   = 3 × 100 = 300',
-        'Percentage = (250 / 300) × 100 = 83.33%',
-        'Resulting Grade = A (Excellent)'
-    ];
-    slide.addText(exampleLines.join('\n'), {
-        x: 0.8, y: 2.7, w: 3.9, h: 2.3,
-        fontSize: 9.5, fontFace: 'Courier New', color: BODY_TEXT, lineSpacing: 15
-    });
-
-    // Right Column: Official Grading Scale
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: NAVY }
-    });
-    slide.addText('ACADEMIC GRADING SCALE', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    // Table Header
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.2, y: 1.55, w: 4.1, h: 0.32,
-        fill: { color: 'E2E8F0' }
-    });
-    slide.addText('PERCENTAGE', { x: 5.3, y: 1.62, w: 1.6, h: 0.2, fontSize: 9, fontFace: 'Arial', bold: true, color: NAVY });
-    slide.addText('GRADE', { x: 7.0, y: 1.62, w: 0.8, h: 0.2, fontSize: 9, fontFace: 'Arial', bold: true, color: NAVY });
-    slide.addText('PERFORMANCE', { x: 7.9, y: 1.62, w: 1.3, h: 0.2, fontSize: 9, fontFace: 'Arial', bold: true, color: NAVY });
-
-    const grades = [
-        { r: '90% – 100%', g: 'A+', rem: 'Outstanding', col: GREEN },
-        { r: '80% – 89%',  g: 'A',  rem: 'Excellent',   col: GREEN },
-        { r: '70% – 79%',  g: 'B',  rem: 'Very Good',   col: NAVY },
-        { r: '60% – 69%',  g: 'C',  rem: 'Good',        col: NAVY },
-        { r: '50% – 59%',  g: 'D',  rem: 'Pass',        col: 'B45309' },
-        { r: 'Below 50%', g: 'F',  rem: 'Fail',        col: RED }
-    ];
-
-    let gY = 1.9;
-    grades.forEach(gr => {
-        slide.addText(gr.r, { x: 5.3, y: gY, w: 1.6, h: 0.24, fontSize: 9.5, fontFace: 'Arial', color: DARK_TEXT });
-        slide.addText(gr.g, { x: 7.0, y: gY, w: 0.8, h: 0.24, fontSize: 10.5, fontFace: 'Arial', bold: true, color: gr.col });
-        slide.addText(gr.rem, { x: 7.9, y: gY, w: 1.3, h: 0.24, fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT });
-        gY += 0.38;
-    });
-
-    slide.addText('Implementation Note:\nThe getGrade() method uses conditional if-else statements to automatically assign the letter grade immediately after computing percentage.', {
-        x: 5.3, y: 4.3, w: 3.9, h: 0.75,
-        fontSize: 9, fontFace: 'Arial', color: MUTED_TEXT, lineSpacing: 14
-    });
-}
-
-// =============================================================
-// SLIDE 9: STUDENT RANKING USING COMPARATOR (Visual Leaderboard)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Student Ranking Using Comparator', 'Automated Sorting and Tie-Breaking Logic', 9);
-
-    // Left Column: How Ranking Works
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: NAVY }
-    });
-    slide.addText('HOW JAVA COMPARATOR WORKS', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const rankPoints = [
-        'Objective Evaluation: Compares overall percentages across all students.',
-        'Descending Order: Highest percentage receives Rank 1 automatically.',
-        'Java Comparator: Chained comparator ensures clean, declarative sorting.',
-        'Tie-Breaker: When percentages match, students are sorted alphabetically by name.',
-        'Non-Destructive: Sorts a cloned ArrayList so original entry order is preserved.'
-    ];
-
-    slide.addText(rankPoints.map(p => '• ' + p).join('\n\n'), {
-        x: 0.8, y: 1.55, w: 3.9, h: 2.3,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 15
-    });
-
-    // Code snippet preview
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.8, y: 3.92, w: 3.9, h: 1.1,
-        fill: { color: '0F172A' }, rectRadius: 0.06
-    });
-    slide.addText('// Java Implementation in Project:\nComparator<Student> comp = \n  Comparator.comparingDouble(Student::getPercentage)\n  .reversed().thenComparing(Student::getName);\nCollections.sort(rankedStudents, comp);', {
-        x: 0.9, y: 3.98, w: 3.7, h: 0.98,
-        fontSize: 8.5, fontFace: 'Courier New', color: '38BDF8', lineSpacing: 12
-    });
-
-    // Right Column: Sample Ranking Leaderboard
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('SAMPLE MERIT LEADERBOARD', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const rankSample = [
-        { rank: 'Rank 1', name: 'Tanmay Arora', pct: '92.00%', grade: 'A+', badge: 'TOPPER', bg: 'DCFCE7', col: GREEN },
-        { rank: 'Rank 2', name: 'Vishal', pct: '88.33%', grade: 'A', badge: 'EXCELLENT', bg: 'F0F7FF', col: NAVY },
-        { rank: 'Rank 3', name: 'Jaskaran Singh', pct: '85.67%', grade: 'A', badge: 'EXCELLENT', bg: 'FFFFFF', col: NAVY },
-        { rank: 'Rank 4', name: 'Ansh Arora', pct: '81.00%', grade: 'A', badge: 'EXCELLENT', bg: 'F8FAFC', col: NAVY },
-        { rank: 'Rank 5', name: 'Rohan Verma', pct: '74.50%', grade: 'B', badge: 'VERY GOOD', bg: 'FFFFFF', col: BODY_TEXT }
-    ];
-
-    let rY = 1.6;
-    rankSample.forEach(r => {
         slide.addShape(pptx.ShapeType.roundRect, {
-            x: 5.25, y: rY, w: 4.0, h: 0.44,
-            fill: { color: r.bg }, line: { color: BORDER_COLOR, width: 0.5 }, rectRadius: 0.04
+            x: c.x + 0.1, y: 1.98, w: 1.85, h: 0.52,
+            fill: { color: 'F1F5F9' }, rectRadius: 0.05
         });
-        slide.addText(r.rank, { x: 5.35, y: rY + 0.1, w: 0.8, h: 0.24, fontSize: 9.5, fontFace: 'Arial', bold: true, color: r.col });
-        slide.addText(r.name, { x: 6.15, y: rY + 0.1, w: 1.4, h: 0.24, fontSize: 9.5, fontFace: 'Arial', bold: true, color: DARK_TEXT });
-        slide.addText(r.pct + ' (' + r.grade + ')', { x: 7.55, y: rY + 0.1, w: 1.0, h: 0.24, fontSize: 9, fontFace: 'Arial', color: BODY_TEXT });
-        slide.addShape(pptx.ShapeType.rect, { x: 8.55, y: rY + 0.1, w: 0.6, h: 0.24, fill: { color: r.col } });
-        slide.addText(r.badge, { x: 8.55, y: rY + 0.1, w: 0.6, h: 0.24, fontSize: 7, fontFace: 'Arial', bold: true, color: WHITE, align: 'center', valign: 'middle' });
-        rY += 0.5;
+        slide.addText(c.sql, {
+            x: c.x + 0.12, y: 2.0, w: 1.81, h: 0.48,
+            fontSize: 9.5, fontFace: 'Consolas', color: ROYAL, align: 'center', valign: 'middle'
+        });
+        slide.addText(c.desc, {
+            x: c.x + 0.12, y: 2.6, w: 1.81, h: 0.95,
+            fontSize: 10.5, fontFace: 'Segoe UI', color: BODY_TEXT
+        });
     });
 
-    slide.addText('Takeaway: Eliminates human bias and hours of manual merit compilation.', {
-        x: 5.3, y: 4.3, w: 3.9, h: 0.6,
-        fontSize: 9.5, fontFace: 'Arial', color: NAVY, italic: true
-    });
+    // Bottom Key JDBC Safety Concepts Box
+    addCard(slide, 0.55, 3.82, 8.9, 1.32, 'Key JDBC Concepts Highlighted in Viva', [
+        'Statement vs PreparedStatement: Statement creates tables; PreparedStatement binds (?) parameters safely to prevent SQL injection.',
+        'Resource Management: try-with-resources automatically closes Connection, Statement, PreparedStatement, and ResultSet.'
+    ], NAVY);
 }
 
 // =============================================================
-// SLIDE 10: SUBJECT-WISE STATISTICS (Analytics Table & Insights)
+// SLIDE 9: FRONTEND INTERFACE — CORE FEATURES
 // =============================================================
 {
     const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Subject-Wise Statistics', 'Subject Difficulty, Class Average, and Top Scorers', 10);
+    addHeader(slide, 'Frontend Web Interface: Core Features', 'Clean HTML5, CSS3 & Vanilla JS Connected via WebBridge.java', 9);
 
-    // Summary Table Card
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.05, w: 8.8, h: 2.6,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.05, w: 8.8, h: 0.4,
-        fill: { color: NAVY }
-    });
+    addCard(slide, 0.55, 1.1, 4.3, 1.9, '1. Visual Dashboard & Charts', [
+        'Stat Cards: Enrollment, Class Avg %, Topper & Pass Rate',
+        'Dynamic SVG Charts: Grade distribution & Subject averages',
+        'Dark / Light Theme Toggle for comfortable viewing'
+    ], ACCENT);
 
-    slide.addText('SUBJECT NAME', { x: 0.8, y: 1.13, w: 2.2, h: 0.24, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
-    slide.addText('CLASS AVERAGE', { x: 3.0, y: 1.13, w: 1.8, h: 0.24, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
-    slide.addText('HIGHEST SCORE & TOPPER', { x: 4.8, y: 1.13, w: 2.4, h: 0.24, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
-    slide.addText('LOWEST SCORE', { x: 7.2, y: 1.13, w: 2.0, h: 0.24, fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE });
+    addCard(slide, 5.15, 1.1, 4.3, 1.9, '2. Student Roster & Full CRUD UI', [
+        'Instant Search by Name/Roll + Grade Filter (A+ to F)',
+        'Add Form: live marks preview & 0–100 validation',
+        'Edit Modal (Update) & Delete Button synced to SQLite DB'
+    ], GREEN);
 
-    const subjectStats = [
-        { sub: 'Java Programming', avg: '78.50 / 100', high: '92 / 100 (Aman Sharma)', low: '65 / 100 (Priya Verma)', bg: 'FFFFFF' },
-        { sub: 'Mathematics III', avg: '81.00 / 100', high: '95 / 100 (Rahul Gupta)', low: '58 / 100 (Simran Kaur)', bg: 'F8FAFC' },
-        { sub: 'Data Structures (DSA)', avg: '74.00 / 100', high: '88 / 100 (Neha Patel)', low: '60 / 100 (Rohan Mehta)', bg: 'FFFFFF' }
-    ];
+    addCard(slide, 0.55, 3.2, 4.3, 1.9, '3. Rankings, Analytics & Grade Card', [
+        'Merit Leaderboard with Gold, Silver, Bronze podium cards',
+        'Subject Cards: shows Avg, Topper & Lowest scorer',
+        'Printable Report Card Modal for any student'
+    ], AMBER);
 
-    let subY = 1.55;
-    subjectStats.forEach(st => {
-        slide.addShape(pptx.ShapeType.rect, {
-            x: 0.65, y: subY, w: 8.7, h: 0.5,
-            fill: { color: st.bg }
-        });
-        slide.addText(st.sub, { x: 0.8, y: subY + 0.12, w: 2.2, h: 0.26, fontSize: 10.5, fontFace: 'Arial', bold: true, color: NAVY });
-        slide.addText(st.avg, { x: 3.0, y: subY + 0.12, w: 1.8, h: 0.26, fontSize: 10.5, fontFace: 'Arial', color: BODY_TEXT });
-        slide.addText(st.high, { x: 4.8, y: subY + 0.12, w: 2.4, h: 0.26, fontSize: 10.5, fontFace: 'Arial', bold: true, color: GREEN });
-        slide.addText(st.low, { x: 7.2, y: subY + 0.12, w: 2.0, h: 0.26, fontSize: 10.5, fontFace: 'Arial', color: RED });
-        subY += 0.55;
-    });
+    addCard(slide, 5.15, 3.2, 4.3, 1.9, '4. Java WebBridge & Dual Sync', [
+        'WebBridge.java uses JDK HttpServer on Port 8080',
+        'Exposes /api/status, /api/data, /api/student/create|update|delete',
+        'Standalone Mode fallback via localStorage + file import/export'
+    ], NAVY);
+}
 
-    // 3 Strategic Insight Cards
-    const subBenefits = [
+// =============================================================
+// SLIDE 10: TEAM CONTRIBUTIONS
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'Team Contributions', 'Work Distribution Among All 4 Members', 10);
+
+    const team = [
         {
-            title: 'Identify Subject Strengths',
-            desc: 'High average indicates topics well-mastered by the batch.'
+            name: '1. Vishal (2510992990)', role: 'Student Data Model & Grading', color: NAVY,
+            tasks: ['Student class & encapsulation', 'Reportable interface', 'Total, Percentage & Grade logic', 'Highest/Lowest subject methods']
         },
         {
-            title: 'Detect Difficult Areas',
-            desc: 'Lower averages alert teachers to schedule remedial sessions.'
+            name: '2. Jaskaran Singh (2510993488)', role: 'Registration & Validation', color: ACCENT,
+            tasks: ['Dynamic subject setup', 'Student registration & search', 'Duplicate roll number check', 'InvalidMarksException (0–100)']
         },
         {
-            title: 'Recognize Top Talent',
-            desc: 'Celebrates individual student brilliance in specific subjects.'
+            name: '3. Ansh Arora (2510992560)', role: 'Ranking & Stream Analytics', color: ROYAL,
+            tasks: ['Comparator ranking & tie-break', 'Subject average, max & min', 'Java Stream API class summary', 'Grade distribution (TreeMap)']
+        },
+        {
+            name: '4. Tanmay Arora (2510993577)', role: 'JDBC, Web UI & Integration', color: GREEN,
+            tasks: ['Main menu & File I/O backup', 'DatabaseManager (SQLite JDBC)', 'WebBridge HTTP API server', 'HTML / CSS / JS Web Dashboard']
         }
     ];
 
-    subBenefits.forEach((b, idx) => {
-        const x = 0.6 + idx * 3.05;
+    team.forEach((m, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const x = 0.55 + col * 4.55;
+        const y = 1.1 + row * 2.08;
+
+        addCard(slide, x, y, 4.35, 1.92, `${m.name}  —  ${m.role}`, m.tasks, m.color);
+    });
+}
+
+// =============================================================
+// SLIDE 11: FUTURE SCOPE
+// =============================================================
+{
+    const slide = pptx.addSlide();
+    addHeader(slide, 'Future Scope', 'Planned Upgrades & Enhancements', 11);
+
+    const future = [
+        { num: '1', title: 'Multi-User Cloud Database', desc: 'Upgrade from local SQLite to MySQL / PostgreSQL for multiple teachers.', color: ACCENT },
+        { num: '2', title: 'Teacher & Student Login', desc: 'Add authentication so students can view their own grade cards online.', color: ROYAL },
+        { num: '3', title: 'Automated PDF Marksheets', desc: 'Export downloadable PDF transcripts directly from Java / Web UI.', color: GREEN },
+        { num: '4', title: 'Attendance & Semester History', desc: 'Track attendance percentage and compare progress across semesters.', color: AMBER },
+        { num: '5', title: 'AI Weak-Subject Alerts', desc: 'Use ML trends to suggest extra practice in low-scoring subjects.', color: NAVY }
+    ];
+
+    future.forEach((f, idx) => {
+        const y = 1.12 + idx * 0.78;
         slide.addShape(pptx.ShapeType.roundRect, {
-            x: x, y: 3.85, w: 2.8, h: 1.3,
-            fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+            x: 0.65, y, w: 8.7, h: 0.64,
+            fill: { color: CARD_BG }, line: { color: BORDER, width: 1 }, rectRadius: 0.08
         });
-        slide.addText('✔ ' + b.title, {
-            x: x + 0.15, y: 3.98, w: 2.5, h: 0.25,
-            fontSize: 10, fontFace: 'Arial', bold: true, color: ROYAL
-        });
-        slide.addText(b.desc, {
-            x: x + 0.15, y: 4.28, w: 2.5, h: 0.75,
-            fontSize: 9, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
-        });
-    });
-}
-
-// =============================================================
-// SLIDE 11: CLASS PERFORMANCE SUMMARY (Batch Metrics & Streams)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Class Performance Summary', 'Batch-Level Academic Insights via Java Stream API', 11);
-
-    // Left Column: Key Metrics Card
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: NAVY }
-    });
-    slide.addText('OVERALL CLASS METRICS', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const metrics = [
-        { label: 'Total Students', val: '5 Students in Sample Batch' },
-        { label: 'Class Average', val: '84.31% Mean Score' },
-        { label: 'Passed Students', val: '5 Students (100% Pass Rate)' },
-        { label: 'Failed Students', val: '0 Students (grades below 50%)' },
-        { label: 'Class Topper', val: 'Tanmay Arora (92.00%, Grade A+)' },
-        { label: 'Grade Distribution', val: '{A+: 1, A: 3, B: 1, C: 0, D: 0, F: 0}' }
-    ];
-
-    let mY = 1.6;
-    metrics.forEach(m => {
-        slide.addText('• ' + m.label + ':', {
-            x: 0.8, y: mY, w: 3.9, h: 0.2,
-            fontSize: 9.5, fontFace: 'Arial', bold: true, color: ACCENT
-        });
-        slide.addText(m.val, {
-            x: 0.95, y: mY + 0.2, w: 3.75, h: 0.25,
-            fontSize: 9.5, fontFace: 'Arial', color: DARK_TEXT
-        });
-        mY += 0.52;
-    });
-
-    // Right Column: Java Stream API Role
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('HOW JAVA STREAM API IS USED', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 11, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const streamExplanations = [
-        {
-            goal: '1. Class Average',
-            desc: 'students.stream().mapToDouble(Student::getPercentage).average() calculates the exact class mean percentage.'
-        },
-        {
-            goal: '2. Class Topper',
-            desc: 'students.stream().max(Comparator.comparingDouble(...)) identifies top student without manual loops.'
-        },
-        {
-            goal: '3. Pass / Fail Counts',
-            desc: 'students.stream().filter(s -> !s.getGrade().equals("F")).count() tallies passed students cleanly.'
-        },
-        {
-            goal: '4. Grade Distribution',
-            desc: 'Collectors.groupingBy(Student::getGrade, TreeMap::new, ...) groups student counts by grade letter.'
-        }
-    ];
-
-    let stY = 1.55;
-    streamExplanations.forEach(st => {
-        slide.addText(st.goal, {
-            x: 5.25, y: stY, w: 3.9, h: 0.22,
-            fontSize: 10, fontFace: 'Arial', bold: true, color: NAVY
-        });
-        slide.addText(st.desc, {
-            x: 5.25, y: stY + 0.22, w: 3.9, h: 0.38,
-            fontSize: 9, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 13
-        });
-        stY += 0.64;
-    });
-
-    slide.addText('Viva Takeaway: Stream API enables declarative data filtering and aggregation without cumbersome nested loops.', {
-        x: 5.25, y: 4.3, w: 3.9, h: 0.65,
-        fontSize: 9, fontFace: 'Arial', color: NAVY, italic: true
-    });
-}
-
-// =============================================================
-// SLIDE 12: FILE HANDLING AND BACKUP SYSTEM (Dual Stream Engine)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'File Handling & Backup System', 'Persistent Storage Architecture and Automated Disaster Recovery', 12);
-
-    // Left Column: Character Streams
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('PRIMARY STORAGE (students.txt)', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const charStreamPoints = [
-        'Storage Target: Permanent disk file named students.txt.',
-        'Saving Engine: FileWriter & PrintWriter write formatted text rows.',
-        'Loading Engine: FileReader & BufferedReader restore previous records.',
-        'Pipe Format: SUBJECTS|Java|Math & STUDENT|101|Name|85|90...',
-        'Persistence: Data remains available across application restarts.'
-    ];
-
-    slide.addText(charStreamPoints.map(p => '• ' + p).join('\n\n'), {
-        x: 0.8, y: 1.6, w: 3.9, h: 3.3,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 15
-    });
-
-    // Right Column: Byte Streams
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.4,
-        fill: { color: NAVY }
-    });
-    slide.addText('BACKUP ENGINE (students_backup.txt)', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const byteStreamPoints = [
-        'Backup Target: Disaster recovery file students_backup.txt.',
-        'Byte Cloning: FileInputStream & FileOutputStream duplicate raw bytes.',
-        'On-Demand Trigger: Activated via Menu Option 8.',
-        'Disaster Recovery: Protects data if primary file is corrupted or lost.',
-        'Viva Distinction: Character streams handle text; Byte streams copy raw binary.'
-    ];
-
-    slide.addText(byteStreamPoints.map(p => '✔ ' + p).join('\n\n'), {
-        x: 5.3, y: 1.6, w: 3.9, h: 3.3,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 15
-    });
-}
-
-// =============================================================
-// SLIDE 13: DIVISION OF WORK AMONG TEAM MEMBERS (Exact Sequence)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Division of Work Among Team Members', 'Individual Module Ownership & Technical Contributions', 13);
-
-    const teamWork = [
-        {
-            num: '1',
-            name: 'VISHAL',
-            role: 'Student Data Management Module',
-            color: NAVY,
-            tasks: [
-                'Created the core Student class and private fields.',
-                'Implemented constructors, accessors, and toString().',
-                'Developed total marks and percentage calculations.',
-                'Implemented academic letter grading logic (A+ to F).',
-                'Identified highest & lowest scoring subjects.',
-                'Implemented the Reportable interface contract.'
-            ],
-            x: 0.6, y: 1.02
-        },
-        {
-            num: '2',
-            name: 'JASKARAN SINGH',
-            role: 'Registration & Record Validation',
-            color: ROYAL,
-            tasks: [
-                'Built dynamic subject setup module (Option 1).',
-                'Implemented student registration workflow (Option 2).',
-                'Accepted subject marks with range validation.',
-                'Implemented duplicate roll number prevention.',
-                'Created custom InvalidMarksException (0–100 check).',
-                'Implemented student search and generic displayList().'
-            ],
-            x: 5.1, y: 1.02
-        },
-        {
-            num: '3',
-            name: 'ANSH ARORA',
-            role: 'Analytics & Ranking Engine',
-            color: ROYAL,
-            tasks: [
-                'Implemented student ranking using Java Comparator.',
-                'Built percentage sorting and name tie-breaker logic.',
-                'Calculated subject-wise averages, highest, and lowest scores.',
-                'Developed overall class average and topper detection.',
-                'Calculated passing and failing student counts.',
-                'Generated grade distribution map using Stream API.'
-            ],
-            x: 0.6, y: 3.15
-        },
-        {
-            num: '4',
-            name: 'TANMAY ARORA',
-            role: 'Architecture, File I/O & Integration',
-            color: NAVY,
-            tasks: [
-                'Designed interactive console menu and navigation.',
-                'Integrated all individual modules into a unified tool.',
-                'Built character-stream persistence (FileWriter & PrintWriter).',
-                'Implemented automated record loading upon startup.',
-                'Created byte-stream backup engine (FileInputStream & Output).',
-                'Built notification worker thread and Git repository.'
-            ],
-            x: 5.1, y: 3.15
-        }
-    ];
-
-    teamWork.forEach(member => {
         slide.addShape(pptx.ShapeType.roundRect, {
-            x: member.x, y: member.y, w: 4.3, h: 2.02,
-            fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
+            x: 0.82, y: y + 0.12, w: 0.4, h: 0.4,
+            fill: { color: f.color }, rectRadius: 0.08
         });
-        slide.addShape(pptx.ShapeType.rect, {
-            x: member.x, y: member.y, w: 4.3, h: 0.35,
-            fill: { color: member.color }
+        slide.addText(f.num, {
+            x: 0.82, y: y + 0.12, w: 0.4, h: 0.4,
+            fontSize: 13, fontFace: 'Segoe UI', bold: true, color: WHITE, align: 'center', valign: 'middle'
         });
-        slide.addText(member.num + '. ' + member.name + ' — ' + member.role, {
-            x: member.x + 0.15, y: member.y + 0.06, w: 4.0, h: 0.24,
-            fontSize: 10, fontFace: 'Arial', bold: true, color: WHITE
+        slide.addText(f.title, {
+            x: 1.4, y: y + 0.16, w: 2.7, h: 0.32,
+            fontSize: 13, fontFace: 'Segoe UI', bold: true, color: NAVY
         });
-        slide.addText(member.tasks.map(t => '• ' + t).join('\n'), {
-            x: member.x + 0.15, y: member.y + 0.4, w: 4.0, h: 1.55,
-            fontSize: 9, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
+        slide.addText(f.desc, {
+            x: 4.15, y: y + 0.16, w: 5.0, h: 0.32,
+            fontSize: 12, fontFace: 'Segoe UI', color: BODY_TEXT
         });
     });
 }
 
 // =============================================================
-// SLIDE 14: LIVE PROJECT DEMONSTRATION (10-Step Workflow + Output)
+// SLIDE 12: CONCLUSION & THANK YOU
 // =============================================================
 {
     const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Live Project Demonstration', 'Execution Sequence & Sample Terminal Report Card', 14);
+    addHeader(slide, 'Conclusion', 'Summary & Viva Presentation Closing', 12);
 
-    // Left Column: 10 Steps
+    addCard(slide, 0.65, 1.12, 8.7, 2.35, 'Project Summary', [
+        'Replaces slow manual grading with instant, error-free automated evaluation.',
+        'Demonstrates Core Java OOP, Collections, Comparator, Stream API, Threads & File I/O.',
+        'Uses JDBC (DriverManager, Connection, PreparedStatement, ResultSet) for full SQLite CRUD.',
+        'Provides a modern HTML/CSS/JS Web Dashboard synced via Java WebBridge (no heavy frameworks).'
+    ], NAVY);
+
+    // Thank You Banner
     slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.4, h: 4.15,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.4, h: 0.4,
-        fill: { color: ROYAL }
-    });
-    slide.addText('10-STEP EXECUTION FLOW', {
-        x: 0.75, y: 1.1, w: 4.1, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const steps = [
-        'Step 1:  Launch tool — existing records load automatically.',
-        'Step 2:  Select Option 1 to set up class subjects.',
-        'Step 3:  Enter subjects (e.g. Java, Mathematics, DSA).',
-        'Step 4:  Select Option 2 to register student and enter marks.',
-        'Step 5:  Enter unique roll number and student name.',
-        'Step 6:  Enter marks for each subject (0 to 100 validation).',
-        'Step 7:  View generated student report card instantly.',
-        'Step 8:  Select Option 5 to display ranked leaderboard.',
-        'Step 9:  Select Option 6 & 7 for subject and class analytics.',
-        'Step 10: Select Option 8 to save records and clone backup.'
-    ];
-
-    slide.addText(steps.join('\n'), {
-        x: 0.8, y: 1.55, w: 4.05, h: 3.5,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 18
-    });
-
-    // Right Column: Terminal Output Preview
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.2, y: 1.02, w: 4.2, h: 4.15,
-        fill: { color: '0A192F' }, line: { color: SKY, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.2, y: 1.02, w: 4.2, h: 0.4,
-        fill: { color: '1E293B' }
-    });
-    slide.addText('TERMINAL REPORT PREVIEW', {
-        x: 5.35, y: 1.1, w: 3.9, h: 0.25,
-        fontSize: 10, fontFace: 'Arial', bold: true, color: SKY
-    });
-
-    const termLines = [
-        '---------- STUDENT PERFORMANCE REPORT ----------',
-        'Roll Number    : 101',
-        'Student Name   : Tanmay Arora',
-        'Java           : 88/100',
-        'Mathematics    : 92/100',
-        'DSA            : 85/100',
-        'Total Marks    : 265/300',
-        'Percentage     : 88.33%',
-        'Grade          : A',
-        'Highest Subject: Mathematics',
-        'Lowest Subject : DSA',
-        '-------------------------------------------------',
-        '[Notice] Marks record added for Tanmay Arora.',
-        'Data saved in students.txt',
-        'Backup created as students_backup.txt'
-    ];
-
-    slide.addText(termLines.join('\n'), {
-        x: 5.35, y: 1.55, w: 3.9, h: 3.5,
-        fontSize: 9, fontFace: 'Courier New', color: 'E2E8F0', lineSpacing: 14
-    });
-}
-
-// =============================================================
-// SLIDE 15: CONCLUSION AND FUTURE SCOPE (Executive Wrap-Up)
-// =============================================================
-{
-    const slide = pptx.addSlide();
-    slide.background = { color: LIGHT_BG };
-    addHeader(slide, 'Conclusion & Future Scope', 'Project Achievements & Future Roadmap', 15);
-
-    // Left Column: Conclusion Card
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 2.9,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 0.6, y: 1.02, w: 4.3, h: 0.38,
-        fill: { color: ROYAL }
-    });
-    slide.addText('PROJECT TAKEAWAYS', {
-        x: 0.75, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const conclusions = [
-        'Automated Efficiency: Replaces manual paper registers and tedious calculations.',
-        'Zero Calculation Error: Eliminates human mistakes in percentages and rankings.',
-        'Actionable Insights: Delivers instant subject and batch-level performance analytics.',
-        'Permanent Data Security: Safeguards records via file persistence & byte backup.',
-        'Core Java Mastery: Combines OOP, Collections, Generics, Streams, and Multithreading.'
-    ];
-
-    slide.addText(conclusions.map(c => '• ' + c).join('\n\n'), {
-        x: 0.75, y: 1.5, w: 4.0, h: 2.3,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
-    });
-
-    // Right Column: Future Scope Card
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 2.9,
-        fill: { color: CARD_BG }, line: { color: BORDER_COLOR, width: 1 }, rectRadius: 0.08
-    });
-    slide.addShape(pptx.ShapeType.rect, {
-        x: 5.1, y: 1.02, w: 4.3, h: 0.38,
-        fill: { color: NAVY }
-    });
-    slide.addText('FUTURE ROADMAP', {
-        x: 5.25, y: 1.1, w: 4.0, h: 0.25,
-        fontSize: 10.5, fontFace: 'Arial', bold: true, color: WHITE
-    });
-
-    const futureScope = [
-        'Graphical User Interface: Desktop GUI built with JavaFX or Swing.',
-        'Database Integration: Relational database connectivity via MySQL & JDBC.',
-        'Authentication Portal: Role-based access for teachers and students.',
-        'Export Capabilities: Automated printable PDF report card generation.',
-        'Visual Performance Charts: Graphical bar and pie charts for class trends.'
-    ];
-
-    slide.addText(futureScope.map(f => '✔ ' + f).join('\n\n'), {
-        x: 5.25, y: 1.5, w: 4.0, h: 2.3,
-        fontSize: 9.5, fontFace: 'Arial', color: BODY_TEXT, lineSpacing: 14
-    });
-
-    // Bottom Banner: Thank You!
-    slide.addShape(pptx.ShapeType.roundRect, {
-        x: 0.6, y: 4.12, w: 8.8, h: 1.05,
-        fill: { color: NAVY }, line: { color: SKY, width: 1 }, rectRadius: 0.08
+        x: 0.65, y: 3.72, w: 8.7, h: 1.35,
+        fill: { color: NAVY }, line: { color: SKY, width: 1.5 }, rectRadius: 0.1
     });
     slide.addText('THANK YOU!', {
-        x: 0.8, y: 4.2, w: 8.4, h: 0.45,
-        fontSize: 24, fontFace: 'Arial', bold: true, color: WHITE, align: 'center'
+        x: 0.65, y: 3.86, w: 8.7, h: 0.55,
+        fontSize: 28, fontFace: 'Segoe UI', bold: true, color: SKY, align: 'center'
     });
-    slide.addText('Any Questions? We would be glad to answer.', {
-        x: 0.8, y: 4.68, w: 8.4, h: 0.35,
-        fontSize: 12.5, fontFace: 'Arial', color: SKY, align: 'center'
+    slide.addText('Any Questions?   |   Live Demo Ready (Console App + JDBC Web Dashboard)', {
+        x: 0.65, y: 4.48, w: 8.7, h: 0.4,
+        fontSize: 12.5, fontFace: 'Segoe UI', color: WHITE, align: 'center'
     });
 }
 
-// Generate PPTX file
-const outputPath = path.join(__dirname, 'Student_Performance_Analytics_Presentation.pptx');
-pptx.writeFile({ fileName: outputPath })
-    .then(fileName => {
-        console.log(`Impressive presentation generated successfully: ${fileName}`);
-    })
-    .catch(err => {
-        console.error('Error generating presentation:', err);
-        process.exit(1);
-    });
+pptx.writeFile({ fileName: 'Student_Performance_Analytics_Presentation.pptx' })
+    .then(() => console.log('Successfully generated 12-slide Student_Performance_Analytics_Presentation.pptx'))
+    .catch(err => { console.error(err); process.exit(1); });
