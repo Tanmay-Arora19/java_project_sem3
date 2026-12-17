@@ -10,6 +10,7 @@ public class StudentPerformanceAnalytics {
     private static final String DATA_FILE = "students.txt";
     private static boolean dbAvailable = false;
 
+    // demo 
     interface Reportable {
         void printReport();
     }
