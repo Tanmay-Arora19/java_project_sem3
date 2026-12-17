@@ -11,6 +11,7 @@ public class StudentPerformanceAnalytics {
     private static boolean dbAvailable = false;
 
     // demo 
+    // adding a comment
     interface Reportable {
         void printReport();
     }
